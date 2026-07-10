@@ -25,7 +25,7 @@ directions:
       microarchitecture. The main idea of this direction is discovering and
       characterizing new side and covert channels and designing low-cost
       defenses that prevent leakage from its source.
-  - title: "Privacy-preserving hardware infrastructure for AI/ML"
+  - title: "Hardware/software infrastructure for secure and privacy-preserving AI/ML"
     body: >-
       ML models are prime intellectual property. However, the impact of
       hardware-level threats on AI/ML workloads is not fully understood yet.

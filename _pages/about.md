@@ -20,7 +20,7 @@ banners:
 research_focus:
   - Computer architecture and hardware security
   - Microarchitectural side channel attacks & defenses
-  - Privacy-preserving hardware infrastructure for AI/ML
+  - Hardware/software infrastructure for secure and privacy-preserving AI/ML
   - Secure processor architectures & trusted execution
   - Security of emerging memory & storage
 selected_limit: 6

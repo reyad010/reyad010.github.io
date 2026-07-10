@@ -2,6 +2,7 @@
 permalink: /
 title: "About me"
 layout: md3-home
+description: "Md Hafizul Islam Chowdhuryy, incoming Assistant Professor of ECE at UNC Charlotte. Research in computer architecture and hardware security."
 hero:
   icon: microchip
   eyebrow: "Computer Architecture · Hardware Security"

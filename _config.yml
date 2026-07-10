@@ -7,8 +7,8 @@ locale           : "en-US"
 title            : "Hafizul Islam Chowdhuryy's Web Page"
 title_separator  : "-"
 name             : "Hafizul Islam Chowdhuryy"
-description      : "Post-doctoral Researcher"
-url              : http://hafizul-islam.com
+description      : "Researcher in computer architecture and hardware security: microarchitectural side channels, secure processors, and trustworthy AI hardware."
+url              : https://hafizul-islam.com
 baseurl          : ""
 repository       : "reyad010/reyad010.github.io"
 
@@ -27,15 +27,18 @@ author:
 
 # Social profiles (used by seo.html structured data)
 social:
-  type           :
-  name           :
+  type           : Person
+  name           : "Hafizul Islam Chowdhuryy"
   links          :
+    - "https://scholar.google.com/citations?user=SFtaYGcAAAAJ"
+    - "http://orcid.org/0000-0002-6132-3343"
+    - "https://www.linkedin.com/in/reyad010"
 
 # Analytics
 analytics:
   provider       : "google-analytics-4"
   google:
-    tracking_id  : "G-R4QSNERDK8"
+    tracking_id  : "G-6DD1M34G65"
 
 # Reading files
 include:

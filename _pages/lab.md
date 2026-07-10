@@ -2,6 +2,7 @@
 layout: md3-lab
 title: "Lab"
 permalink: /lab/
+description: "Research group at UNC Charlotte working on computer architecture, systems, and security. Multiple funded PhD positions available."
 kicker: "Research group"
 icon: "flask"
 banner:

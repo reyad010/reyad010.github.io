@@ -1,0 +1,9 @@
+---
+layout: md3-page
+---
+{{ content }}
+{% if site.author.googlescholar %}
+<p class="pub-note">See also my <a href="{{ site.author.googlescholar }}">Google Scholar profile</a>.</p>
+{% endif %}
+
+{% for post in site.publications reversed %}{% include md3-pub-card.html %}{% endfor %}

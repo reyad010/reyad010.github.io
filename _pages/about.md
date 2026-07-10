@@ -1,0 +1,38 @@
+---
+permalink: /
+title: "About me"
+layout: md3-home
+hero:
+  icon: microchip
+  eyebrow: "Computer Architecture · Hardware Security"
+banners:
+  - icon: graduation-cap
+    text: >-
+      I am joining the ECE department at UNC Charlotte as a tenure-track
+      Assistant Professor, starting Fall 2026.
+  - style: announce
+    icon: bullhorn
+    text: >-
+      Multiple PhD positions available, starting Spring 2027 / Fall 2027.
+      If you are interested in computer architecture and hardware security,
+      please [reach out](mailto:@EMAIL@).
+research_focus:
+  - Computer architecture and hardware security
+  - Microarchitectural side channel attacks & defenses
+  - Privacy-preserving hardware infrastructure for AI/ML
+  - Secure processor architectures & trusted execution
+  - Security of emerging memory & storage
+selected_limit: 6
+---
+
+I am currently a Postdoctoral Researcher in the
+[Computer Architecture and Systems Research (CASR) Lab](https://casrl.ece.ucf.edu/){:target="_blank"}
+at the University of Central Florida, where I earned my Ph.D. in Computer Engineering, advised by
+[Dr. Fan Yao](http://fan-yao.com/){:target="_blank"}.
+
+My research interests are in computer architecture and hardware security, with a focus on
+microarchitectural and side-channel security, the security of emerging memory and storage systems,
+secure hardware for machine learning, and trusted execution environments. My work has been published
+in top-tier computer architecture and systems security conferences and journals such as ISCA, MICRO,
+HPCA, IEEE S&P, USENIX Security, and IEEE TCAD; my IEEE S&P 2022 work was selected for the Top Picks
+in Hardware and Embedded Security.

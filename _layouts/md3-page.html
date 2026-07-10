@@ -2,6 +2,22 @@
 layout: md3
 ---
 <main class="m3-page">
-  {% if page.title %}<h1>{{ page.title }}</h1>{% endif %}
+  {% if page.title %}
+  <header class="page-head">
+    {% if page.kicker %}<div class="eyebrow"><i class="fas fa-{{ page.icon | default: 'hashtag' }}"></i> {{ page.kicker }}</div>{% endif %}
+    <h1>{{ page.title }}</h1>
+    {% if page.lead %}<p class="lead">{{ page.lead }}</p>{% endif %}
+  </header>
+  {% endif %}
+  {% if page.empty_state %}
+  <section class="tile">
+    <div class="empty-state">
+      <div class="es-ico"><i class="fas fa-{{ page.empty_state.icon | default: page.icon }}"></i></div>
+      <h2>{{ page.empty_state.heading }}</h2>
+      <p>{{ page.empty_state.text }}</p>
+      {% if page.empty_state.pill %}<span class="pill">{{ page.empty_state.pill }}</span>{% endif %}
+    </div>
+  </section>
+  {% endif %}
   {{ content }}
 </main>

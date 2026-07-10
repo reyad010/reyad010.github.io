@@ -1,0 +1,19 @@
+---
+layout: md3-page
+---
+<section class="tile bio">
+  {{ content }}
+  {% if page.banner %}<p class="m3-banner{% if page.banner.style == 'announce' %} announce{% endif %}"><i class="fas fa-{{ page.banner.icon | default: 'bullhorn' }}"></i><span>{{ page.banner.text | replace: '@EMAIL@', site.author.email | markdownify | remove: '<p>' | remove: '</p>' | strip }}</span></p>{% endif %}
+  {% if page.apply %}{{ page.apply | replace: '@EMAIL@', site.author.email | markdownify }}{% endif %}
+</section>
+
+{% if page.directions %}
+<section class="tile">
+  <div class="eyebrow"><i class="fas fa-{{ page.directions_icon | default: 'compass' }}"></i> {{ page.directions_title | default: 'Research Directions' }}</div>
+  <ul class="dir-list">
+    {% for d in page.directions %}
+    <li><div><div class="d-title">{{ d.title }}</div><div class="d-body">{{ d.body | markdownify | remove: '<p>' | remove: '</p>' | strip }}</div></div></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

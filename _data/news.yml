@@ -1,53 +1,114 @@
-- title: "<i>BeKnight+</i> is accepted in <b class=\"hl\">IEEE TCAD</b>."
+# cat: paper | talk | award | service | other
+# b.hl highlights TOP-tier CSRankings venues only (ISCA, MICRO, HPCA, ASPLOS, S&P, USENIX Sec, CCS, NDSS)
+
+- title: "<i>DireLeak</i> is accepted in <b class=\"hl\">MICRO ’26</b>."
+  date: "July 2026"
+  cat: paper
+
+- title: "<i>BeKnight+</i> is accepted in <b>IEEE TCAD</b>."
   date: "June 2026"
+  cat: paper
+
+- title: "Serving as a <b>Program Committee member</b> for <b>HPCA ’27</b>."
+  date: "2026"
+  cat: service
+
+- title: "Serving on the <b>Artifact Evaluation Committee</b> of <b>ASPLOS ’26</b>."
+  date: "2025"
+  cat: service
+
+- title: "Serving as a <b>Program Committee member</b> for <b>GLSVLSI ’25</b>."
+  date: "2025"
+  cat: service
+
+- title: "Gave an invited talk at the <b>University of Central Florida</b>."
+  date: "March 2025"
+  cat: talk
 
 - title: "<i>Phantom</i> is accepted in <b class=\"hl\">USENIX Security ’25</b>."
   date: "Jan. 2025"
+  cat: paper
 
-- title: "Giving a talk at the <b>MICRO 2024 PhD Forum</b>."
+- title: "Presented <i>IvLeague</i> at <b>New England Hardware Security Day (NEHSD ’25)</b>."
+  date: "Jan. 2025"
+  cat: talk
+
+- title: "Gave a talk at the <b>MICRO 2024 PhD Forum</b>."
   date: "Nov. 2024"
+  cat: talk
 
-- title: "<i>DeepSteal</i> is selected for <b class=\"hl\">Top Picks in Hardware and Embedded Security</b>."
+- title: "Serving on the <b>Artifact Evaluation Committee</b> of <b>ASPLOS ’25</b>."
   date: "2024"
+  cat: service
+
+- title: "<i>DeepSteal</i> is selected for <b>Top Picks in Hardware and Embedded Security</b>."
+  date: "2024"
+  cat: award
 
 - title: "<i>IvLeague</i> is accepted in <b class=\"hl\">MICRO ’24</b>."
   date: "July 2024"
+  cat: paper
 
 - title: "Successfully defended my PhD dissertation."
   date: "July 2024"
+  cat: other
 
 - title: "<i>MetaLeak</i> is accepted in <b class=\"hl\">ISCA ’24</b>."
   date: "March 2024"
+  cat: paper
 
 - title: "<i>PowSpectre</i> is accepted in <b>AsiaCCS ’24</b>."
   date: "March 2024"
+  cat: paper
 
 - title: "<i>DeepVenom</i> is accepted in <b class=\"hl\">IEEE S&P ’24</b>."
   date: "March 2024"
+  cat: paper
+
+- title: "Served as <b>Publicity Chair</b> for <b>IEEE ICCD 2023</b>."
+  date: "2023"
+  cat: service
 
 - title: "<i>BeKnight</i> is accepted in <b>ICCAD ’23</b>."
   date: "July 2023"
+  cat: paper
 
 - title: "Work on <i>PCM side channels</i> is accepted in <b>IEEE Micro</b>."
   date: "Jan. 2023"
+  cat: paper
 
 - title: "<i>D-Shield</i> is accepted in <b class=\"hl\">HPCA ’23</b>."
   date: "Oct. 2022"
+  cat: paper
+
+- title: "Gave an invited talk at the <b>University of Delaware</b>."
+  date: "2022"
+  cat: talk
 
 - title: "<i>DeepSteal</i> is accepted in <b class=\"hl\">IEEE S&P ’22</b>."
   date: "March 2022"
+  cat: paper
 
-- title: "<i>BranchSpectre</i> is accepted in <b class=\"hl\">IEEE Transactions on Computers</b>."
+- title: "<i>BranchSpectre</i> is accepted in <b>IEEE Transactions on Computers</b>."
   date: "Oct. 2021"
+  cat: paper
+
+- title: "Served on the <b>Artifact Evaluation Committee</b> for <b>IEEE IISWC 2021</b>."
+  date: "2021"
+  cat: service
 
 - title: "<i>R-SAW</i> is accepted in <b>SEED ’21</b>."
   date: "Sept. 2021"
+  cat: paper
 
 - title: "<i>NMT-Stroke</i> is accepted in <b>SEED ’21</b>."
   date: "Sept. 2021"
+  cat: paper
 
 - title: "<i>LADDER</i> is accepted in <b class=\"hl\">MICRO ’21</b>."
   date: "July 2021"
+  cat: paper
 
 - title: "<i>BranchSpec</i> is accepted in <b>ICCD ’20</b>."
   date: "Aug. 2020"
+  cat: paper

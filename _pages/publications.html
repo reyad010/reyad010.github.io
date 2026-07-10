@@ -1,0 +1,18 @@
+---
+layout: md3-page
+title: "Publications"
+permalink: /publications/
+---
+
+{% if site.author.googlescholar %}
+<p class="pub-note">See also my <a href="{{ site.author.googlescholar }}">Google Scholar profile</a>.</p>
+{% endif %}
+
+{% for category in site.publication_category %}
+  {% assign title_shown = false %}
+  {% for post in site.publications reversed %}
+    {% if post.category != category[0] %}{% continue %}{% endif %}
+    {% unless title_shown %}<h2>{{ category[1].title }}</h2>{% assign title_shown = true %}{% endunless %}
+    {% include md3-pub-card.html %}
+  {% endfor %}
+{% endfor %}

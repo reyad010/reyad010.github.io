@@ -1,0 +1,22 @@
+<div class="pub-card">
+  <div class="venue-col"><span class="venue-chip{% if post.istop == 'istop' %} top{% endif %}">{{ post.series }}</span></div>
+  <div class="pub-body">
+    <div class="pub-title">{{ post.title }}</div>
+    <div class="pub-authors">
+      {% assign authors = post.authors | split: " and " %}
+      {%- for author in authors -%}
+        {% assign names = author | split: ", " %}
+        {%- if names[0] == "Chowdhuryy" and names[1] == "Md Hafizul Islam" -%}
+          <span class="me">{{ names[1] }} {{ names[0] }}</span>{%- unless forloop.last -%}, {% endunless %}
+        {%- else -%}
+          {{ names[1] }} {{ names[0] }}{%- unless forloop.last -%}, {% endunless %}
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+    <div class="pub-venue">{{ post.venue }}, {{ post.year }}</div>
+    <div class="pub-links">
+      {% if post.paperurl %}<a href="{{ post.paperurl }}"><i class="fas fa-file-lines"></i>Paper</a>{% endif %}
+      {% if post.slidesurl %}<a href="{{ post.slidesurl }}"><i class="fas fa-display"></i>Slides</a>{% endif %}
+    </div>
+  </div>
+</div>

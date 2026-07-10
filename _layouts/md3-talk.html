@@ -1,0 +1,13 @@
+---
+layout: md3
+---
+<main class="m3-page">
+  <h1>{{ page.title }}</h1>
+  <p class="talk-meta">
+    {%- if page.type %}{{ page.type }}{% endif -%}
+    {%- if page.venue %} · {{ page.venue }}{% endif -%}
+    {%- if page.location %} · {{ page.location }}{% endif -%}
+    {%- if page.date %} · {{ page.date | date: "%B %-d, %Y" }}{% endif -%}
+  </p>
+  {{ content }}
+</main>

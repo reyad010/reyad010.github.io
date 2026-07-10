@@ -1,0 +1,49 @@
+---
+permalink: /
+title: "About me"
+layout: md3-home
+redirect_from:
+  - /about/
+  - /about.html
+---
+
+<div class="about-bio">
+  <p>
+    I am currently a Postdoctoral Researcher in the
+    <a href="https://casrl.ece.ucf.edu/" target="_blank">Computer Architecture and Systems Research (CASR) Lab</a>
+    at the University of Central Florida, where I earned my Ph.D. in Computer Engineering, advised by
+    <a href="http://fan-yao.com/" target="_blank">Dr. Fan Yao</a>.
+  </p>
+  <p>
+    My research interests are in computer architecture and hardware security, with a focus on microarchitectural and
+    side-channel security, the security of emerging memory and storage systems, secure hardware for machine learning,
+    and trusted execution environments.
+  </p>
+  <p>
+    My work has led to 14 publications (11 as first author) across all three top-tier computer architecture
+    conferences (ISCA, MICRO, and HPCA) and the leading systems security conferences (IEEE S&P and USENIX Security);
+    my IEEE S&P 2022 work was selected for the Top Picks in Hardware and Embedded Security.
+  </p>
+</div>
+
+<p class="m3-banner">
+  <i class="fas fa-graduation-cap"></i>
+  <span>I am joining the ECE department at UNC Charlotte (UNCC) as a tenure-track Assistant Professor, starting Fall 2026.</span>
+</p>
+
+<p class="m3-banner announce">
+  <i class="fas fa-bullhorn"></i>
+  <span>Multiple PhD positions available, starting Spring 2027 / Fall 2027. If you are interested in computer architecture and hardware security, please <a href="mailto:{{ site.author.email }}">reach out</a>.</span>
+</p>
+
+<h2>News</h2>
+
+<ul class="news-list">
+  {% for news in site.data.news %}
+    <li>{{ news.title }} <span class="news-date">({{ news.date }})</span></li>
+  {% endfor %}
+</ul>
+
+<h2>Publications</h2>
+
+{% for post in site.publications reversed %}{% include md3-pub-card.html %}{% endfor %}

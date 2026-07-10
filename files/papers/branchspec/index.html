@@ -1,0 +1,1072 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<title>BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions</title>
+<!--Generated on Mon Jun 29 16:31:59 2026 by LaTeXML (version 0.8.8) http://dlmf.nist.gov/LaTeXML/.-->
+
+<link rel="stylesheet" href="LaTeXML.css" type="text/css">
+<link rel="stylesheet" href="ltx-article.css" type="text/css">
+<link rel="stylesheet" href="ltx-listings.css" type="text/css">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+</head>
+<body>
+<div class="ltx_page_main">
+<div class="ltx_page_content">
+<article class="ltx_document ltx_authors_1line">
+<h1 class="ltx_title ltx_title_document" style="font-size:173%;">BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions</h1>
+<div class="ltx_authors">
+<span class="ltx_creator ltx_role_author">
+<span class="ltx_personname">Md Hafizul Islam Chowdhuryy
+</span><span class="ltx_author_notes">
+<span class="ltx_contact ltx_role_affiliation"><em class="ltx_emph ltx_font_italic">University of Central Florida</em>
+<br class="ltx_break">Orlando, FL, USA
+<br class="ltx_break">reyad@knights.ucf.edu
+</span></span></span>
+<span class="ltx_author_before">  </span><span class="ltx_creator ltx_role_author">
+<span class="ltx_personname">Hang Liu
+</span><span class="ltx_author_notes">
+<span class="ltx_contact ltx_role_affiliation"><em class="ltx_emph ltx_font_italic">Stevens Institute of Technology</em>
+<br class="ltx_break">Hoboken, NJ, USA
+<br class="ltx_break">hang.liu@stevens.edu
+</span></span></span>
+<span class="ltx_author_before">  </span><span class="ltx_creator ltx_role_author">
+<span class="ltx_personname">Fan Yao
+</span><span class="ltx_author_notes">
+<span class="ltx_contact ltx_role_affiliation"><em class="ltx_emph ltx_font_italic">University of Central Florida</em>
+<br class="ltx_break">Orlando, FL, USA
+<br class="ltx_break">fan.yao@ucf.edu
+</span></span></span>
+</div>
+
+<div class="ltx_abstract">
+<h6 class="ltx_title ltx_title_abstract">Abstract</h6>
+    
+<p class="ltx_p">Recent studies on attacks exploiting processor hardware vulnerabilities have raised significant concern for information security. Particularly, transient execution attacks such as Spectre augment microarchitectural side channels with speculative executions that lead to exfiltration of secretive data not intended to be accessed.
+Many prior works have demonstrated the manipulation of branch predictors for <em class="ltx_emph ltx_font_italic">triggering</em> speculative executions, and thereafter leaking sensitive information through processor microarchitectural components.</p>
+    
+<p class="ltx_p">In this paper, we present a new class of microarchitectural attack, called BranchSpec, that performs information leakage by exploiting state changes of branch predictors in <em class="ltx_emph ltx_font_italic">speculative path</em>. Our key observation is that, branch instruction executions in speculative path <em class="ltx_emph ltx_font_italic">alter</em> the states of branch pattern history, which are not restored even after the speculatively executed branches are eventually squashed.
+Unfortunately, this enables adversaries to harness branch predictors as the <em class="ltx_emph ltx_font_italic">transmitting medium</em> in transient execution attacks. More importantly, as compared to existing speculative attacks (e.g., Spectre), BranchSpec can take advantage of much simpler code patterns in victim’s code base, making the impact of such exploitation potentially even more severe.
+To demonstrate this security vulnerability, we have implemented two variants of BranchSpec attacks:
+a side channel where a malicious spy process infers cross-boundary secrets via victim’s speculatively executed nested branches, and a covert channel that communicates secrets through intentionally perturbing the branch pattern history structure via speculative branch executions. Our evaluation on Intel Skylake- and Coffee Lake-based processors reveals that these information leakage attacks are highly accurate and successful. To the best of our knowledge, this is the first work to reveal the information leakage threat due to speculative state update in branch predictor. Our studies further broaden the attack surface of processor microarchitecture, and highlight the needs for branch prediction mechanisms that are secure in transient executions.</p>
+  
+</div>
+<section id="S1" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">I </span><span class="ltx_text ltx_font_smallcaps">Introduction</span>
+</h2>
+
+<div id="S1.p1" class="ltx_para">
+<p class="ltx_p">With the ever-increasing demand for computation power due to the rapid advances in software, performance optimization in hardware has continuously been the driving force in the computing industry over the past few decades. However, recent development in hardware-based attacks such as Spectre <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib2" title="Spectre attacks: exploiting speculative execution" class="ltx_ref">8</a>]</cite> have demonstrated severe vulnerabilities in modern processors that are highly optimized for performance without proper understanding of the corresponding security implications. These attacks significantly jeopardize computer system security, and have made it critical for hardware-based information security to be considered as the first-order design constraint in computer architecture.</p>
+</div>
+<div id="S1.p2" class="ltx_para">
+<p class="ltx_p">Modern out-of-order processors heavily rely on speculation to offer high performance for software application. Under speculative execution, the processor executes a sequence of instructions tentatively, which could later be recognized to be the wrong path. The underlying speculation hardware ensures that unintended instructions are eventually squashed, and no architectural state changes relating to the wrong execution path are left. Transient execution attacks exploit the fact that speculative executions change the <em class="ltx_emph ltx_font_italic">microarchitectural states</em> of the processor, which are not cleared under incorrect speculation. For instance, in Spectre, attackers typically mistrain the Branch Prediction Unit (BPU) to trigger transient execution of instructions that access data not supposed to be reached according to program semantic (e.g., cross boundary or security domain). Such restricted data is later inferred by the attacker through inspecting the microarchitectural states of certain hardware component.
+Most prior works have utilized caches as the secret transmitting medium where information such as cache occupancy and coherence states are probed to exfiltrate sensitive information <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib26" title="InvisiSpec: making speculative execution invisible in the cache hierarchy" class="ltx_ref">19</a>, <a href="#bib.bib27" title="Are coherence protocol states vulnerable to information leakage?" class="ltx_ref">20</a>]</cite>. Accordingly, many existing protection techniques for transient execution attacks target mitigating timing channels through caches <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib26" title="InvisiSpec: making speculative execution invisible in the cache hierarchy" class="ltx_ref">19</a>, <a href="#bib.bib32" title="CleanupSpec: an ’undo’ approach to safe speculation" class="ltx_ref">13</a>, <a href="#bib.bib33" title="Survey of transient execution attacks" class="ltx_ref">17</a>]</cite>.</p>
+</div>
+<div id="S1.p3" class="ltx_para">
+<p class="ltx_p">In this work, we demonstrate a new hardware-based information leakage attack-<em class="ltx_emph ltx_font_italic">BranchSpec</em>-that exploits BPU state update <em class="ltx_emph ltx_font_italic">under speculative execution path</em>.
+Importantly, we observe that transient execution of conditional branches can influence the branch pattern records maintained in the Pattern History Table (PHT) of BPU.
+Since instructions in speculation can access data domain beyond the programmer’s original intention, speculative branch execution can be potentially exploited to perform transient execution attacks where BPU is utilized as the <em class="ltx_emph ltx_font_italic">secret transmitting hardware</em>. We systematically study this vulnerability by demonstrating two variants of BranchSpec attacks: (i) a side channel where an attacker exfiltrates secrets from a victim’s domain by observing the PHT state updates to a speculatively executed branch whose outcome depends on restricted data (e.g., data accessed outside of an array boundary); (ii) a high accuracy covert channel where a trojan and spy stealthily communicate by intentionally modulating the outcome of transient branch instruction executions. Our evaluation on two recent generations of processors from Intel has shown consistent observations of the discovered vulnerability, and BranchSpec is able to succeed while manifesting as both side channels and covert channels.</p>
+</div>
+<div id="S1.p4" class="ltx_para">
+<p class="ltx_p">While information leakage attacks in hardware data structures in BPU have been demonstrated in prior works <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib8" title="Understanding and mitigating covert channels through branch predictors" class="ltx_ref">4</a>, <a href="#bib.bib9" title="BranchScope: a new side-channel attack on directional branch predictor" class="ltx_ref">5</a>]</cite>, BranchSpec is different as it manipulates BPU state changes in <em class="ltx_emph ltx_font_italic">speculation domain</em> that enables attackers to illicitly infer data within transient execution. Essentially, BranchSpec exhibits several main characteristics that equip adversaries with stronger attack capabilities:
+(i) BranchSpec allows the attackers to exfiltrate unintended data through BPU in a <em class="ltx_emph ltx_font_italic">non-restricting</em> way due to speculative execution.
+(ii) BranchSpec completely relies on BPU for both accessing and inferring secrets in speculative execution path, therefore it can bypass the bulk of existing defensive techniques that protect the cache hierarchy <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib26" title="InvisiSpec: making speculative execution invisible in the cache hierarchy" class="ltx_ref">19</a>, <a href="#bib.bib32" title="CleanupSpec: an ’undo’ approach to safe speculation" class="ltx_ref">13</a>, <a href="#bib.bib36" title="COTSknight: Practical defense against cache timing channel attacks using cache monitoring and partitioning technologies" class="ltx_ref">21</a>, <a href="#bib.bib37" title="Leveraging cache management hardware for practical defense against cache timing channel attacks" class="ltx_ref">22</a>]</cite>.
+(iii) Different from classical Spectre v1 attack that depends on the rare memory access indirection code gadgets <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib20" title="Speculator: a tool to analyze speculative execution attacks and mitigations" class="ltx_ref">11</a>]</cite>, BranchSpec exploits simpler code patterns (e.g., conditional branch based on an array access), which can exist more commonly in the victim’s code base.
+Overall, our finding unveils a new facet of microarchitectural security vulnerability, which further highlights the security impact posed by transient execution attacks.
+In summary, the key contributions of this paper are:</p>
+<ul id="S1.I1" class="ltx_itemize">
+<li id="S1.I1.i1" class="ltx_item" style="list-style-type:none;">
+<span class="ltx_tag ltx_tag_item">•</span> 
+<div id="S1.I1.i1.p1" class="ltx_para">
+<p class="ltx_p">Our work identifies that conditional branch executions in speculative path that are later squashed can still alter the internal states of branch predictors in modern processors. We motivate that such vulnerabilities can potentially allow new speculation-based information leakage attacks.</p>
+</div>
+</li>
+<li id="S1.I1.i2" class="ltx_item" style="list-style-type:none;">
+<span class="ltx_tag ltx_tag_item">•</span> 
+<div id="S1.I1.i2.p1" class="ltx_para">
+<p class="ltx_p">We present BranchSpec, a new attack framework that transmits/leaks secretive data through observing/modulating the state changes of branch predictors along a speculative execution path.
+</p>
+</div>
+</li>
+<li id="S1.I1.i3" class="ltx_item" style="list-style-type:none;">
+<span class="ltx_tag ltx_tag_item">•</span> 
+<div id="S1.I1.i3.p1" class="ltx_para">
+<p class="ltx_p">We construct a side channel exploit where the spy process unrestrictedly exfiltrates secret data from victim’s address space through inspecting speculative update of targeted PHT entries. We illustrate several viable code patterns that can be exploited for BranchSpec attacks. We further demonstrate an accurate covert channel using BranchSpec where the trojan intentionally transmits a speculatively accessed secret to the spy.
+</p>
+</div>
+</li>
+<li id="S1.I1.i4" class="ltx_item" style="list-style-type:none;">
+<span class="ltx_tag ltx_tag_item">•</span> 
+<div id="S1.I1.i4.p1" class="ltx_para">
+<p class="ltx_p">We discuss potential ways to mitigate BranchSpec attacks. Our work motivates the community to perform further investigation of secure mechanisms for hardware-based information security in branch predictors.</p>
+</div>
+</li>
+</ul>
+</div>
+</section>
+<section id="S2" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">II </span><span class="ltx_text ltx_font_smallcaps">Background</span>
+</h2>
+
+<section id="S2.SS1" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">II-A </span><span class="ltx_text ltx_font_italic">Branch Prediction Mechanism</span>
+</h3>
+
+<div id="S2.SS1.p1" class="ltx_para">
+<p class="ltx_p">Branch Prediction Unit (BPU) plays an influential role for the performance of speculation in modern processors.
+BPUs incorporate two branch prediction responsibilities: 1) predicting the outcome of a conditional branch (either to be taken or not taken), and 2) predicting the branch target address (i.e., address for the following instruction in the control flow). Typically, to predict branch outcomes, BPU takes advantage of a Pattern History Table (PHT) where a finite state machine is maintained inside each entry. Meanwhile, an internal data structure called Branch Target Buffer (BTB) keeps track of previously seen target addresses, which are used to predict future branch targets.
+To improve the branch prediction accuracy, modern BPUs generally feature a hybrid architecture that synergistically incorporates a basic one-level predictor <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib3" title="A study of branch prediction strategies" class="ltx_ref">14</a>]</cite> with a two-level <span class="ltx_text ltx_font_italic">history-based predictor</span> <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib4" title="Two-level adaptive training branch prediction" class="ltx_ref">24</a>]</cite>. The one-level predictor uses the branch address to index into the PHT where a saturating-counter is queried for branch direction prediction. While the one-level prediction mechanism can quickly adapt to changes in branch outcome, it performs poorly in the presence of complex branching patterns. In contrast, the two-level predictor takes the global history of prior executed branches together with branch addresses to make a prediction. The global history is stored in the hardware structure called Global History Register (GHR).
+Although history-based predictor requires longer training time, it is capable of making branch outcome prediction with high accuracy even with the presence of complex branch patterns. It has been shown that modern BPUs generally can transit between the two prediction modes to optimize prediction performance <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib9" title="BranchScope: a new side-channel attack on directional branch predictor" class="ltx_ref">5</a>]</cite>.</p>
+</div>
+</section>
+<section id="S2.SS2" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">II-B </span><span class="ltx_text ltx_font_italic">Side Channels and Transient Execution Attacks</span>
+</h3>
+
+<div id="S2.SS2.p1" class="ltx_para">
+<p class="ltx_p">Microarchitecture side channels are a form of information leakage attacks where adversaries infer secrets by observing the secret-dependent microarchitecure states left by a victim process. These attacks are extremely dangerous as they can exfiltrate sensitive information (e.g., crypto keys), bypassing many existing software-level confinement mechanism <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib8" title="Understanding and mitigating covert channels through branch predictors" class="ltx_ref">4</a>, <a href="#bib.bib27" title="Are coherence protocol states vulnerable to information leakage?" class="ltx_ref">20</a>, <a href="#bib.bib34" title="Covert timing channels exploiting non-uniform memory access based architectures" class="ltx_ref">23</a>, <a href="#bib.bib38" title="Are crossbar memories secure? new security vulnerabilities in crossbar memories" class="ltx_ref">9</a>]</cite>.
+The <span class="ltx_text ltx_font_italic">transient execution</span> class of attacks utilizes recent advances of hardware-based side channel through the exploitation of speculative execution. Particularly, speculation allows program execution to proceed before finalizing the legitimacy of such operations. Therefore transient executions can enable update of microarchitecture states based on data <em class="ltx_emph ltx_font_italic">unintended to be accessed from program’s perspective</em>. In Spectre-based attacks, the adversary often first trains the BPU to make incorrect branch outcome or target predictions, leading to speculative execution at desired program states. Secret-accessing instructions (e.g., loads) are then executed, and secret-dependent microarchitecture states are left in processor hardware components (e.g., in caches). Note that the key difference between traditional microarchitecture side channel and transient execution attack is as follows: <em class="ltx_emph ltx_font_italic">While the scope of leakage is limited to programmer or compiler’s intended data access for the former, the latter attacks make possible the inference of data in a unrestricted way, transcending the boundary of program semantics.</em> Existing system-level mitigations for these attacks such as processor microcode updates and software patches (e.g., fencing) either do not defeat all attack vectors or may introduce non-trivial performance overhead.
+In this work, we aim to explore a new form of BPU-based information leakage attacks under transient executions.</p>
+</div>
+</section>
+</section>
+<section id="S3" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">III </span><span class="ltx_text ltx_font_smallcaps">Threat Model</span>
+</h2>
+
+<div id="S3.p1" class="ltx_para">
+<p class="ltx_p">We assume an adversarial scenario where the spy and the victim/trojan are running on the same physical core. These two processes can run either on two virtual cores when simultaneous multi-threading (SMT) is enabled, or they share the same hardware thread in a round-robin fashion.
+The malicious processes (i.e., spy in side channels and spy/trojan in covert channels) are user-space processes and do not need privileged access or support from a malicious OS <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib9" title="BranchScope: a new side-channel attack on directional branch predictor" class="ltx_ref">5</a>, <a href="#bib.bib10" title="Inferring fine-grained control flow inside sgx enclaves with branch shadowing" class="ltx_ref">10</a>]</cite>.
+We also assume that the attacker has knowledge about the victim program as well as the capability to trigger victim execution, which is similar to Spectre v1. We further assume that the underlying system is fully up-to-date, and system-level defense mechanisms including OS patches (e.g., Retpoline <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib43" title="Branch Target Injection / CVE-2017-5715 / INTEL-SA-00088" class="ltx_ref">3</a>]</cite>) and microcode updates (e.g., IBRS <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib43" title="Branch Target Injection / CVE-2017-5715 / INTEL-SA-00088" class="ltx_ref">3</a>]</cite>) are in place.</p>
+</div>
+</section>
+<section id="S4" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">IV </span><span class="ltx_text ltx_font_smallcaps">PHT Update in Speculative Execution Path</span>
+</h2>
+
+<div id="S4.p1" class="ltx_para">
+<p class="ltx_p">Due to the existence of many events that can trigger speculative execution, the speculation window in modern processor can vary from tens of cycles to thousands of cycles <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib20" title="Speculator: a tool to analyze speculative execution attacks and mitigations" class="ltx_ref">11</a>]</cite>. As a result, a speculative execution path could encounter multiple branch instructions.
+Modern processor supports multiple levels of speculation, i.e., nested speculation where the processor continues to make predictions for later branch instructions and further drives the speculation path to the next level <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib21" title="Fractal: an execution model for fine-grain nested speculative parallelism" class="ltx_ref">15</a>]</cite>.
+It is therefore possible that the outcome of a nested branch in the speculative path is resolved before its parent branch <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib20" title="Speculator: a tool to analyze speculative execution attacks and mitigations" class="ltx_ref">11</a>]</cite>. In this case, the processor can choose to execute along the “correct” direction<span id="footnote1" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">1</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">1</sup>
+            <span class="ltx_tag ltx_tag_note">1</span>
+            
+            
+            
+          Note that this sub-path corresponding to the nested branch may still be squashed once its parent branch is resolved, even though this sub-path execution is based on a resolved branch outcome.</span></span></span> of the nested branch and updates the corresponding PHT entry <em class="ltx_emph ltx_font_italic">speculatively.</em></p>
+</div>
+<figure id="LST1" class="ltx_float ltx_lstlisting">
+<div class="ltx_listing ltx_lst_language_C ltx_lst_numbers_left ltx_lstlisting ltx_framed ltx_framed_rectangle ltx_listing">
+<div class="ltx_listing_data"><a href="data:text/plain;base64,aWYgKHggPCBib3VuZCkgIC8vIE91dGVyIGJyYW5jaAogICAgLy8gSW5uZXIgYnJhbmNoCiAgICBmb3IgKGludCBpID0gMDsgaSA8IGl0ZXJhdG9yOyArK2kpCiAgICAgICAgPHNvbWVfb3BlcmF0aW9ucz47" download="">⬇</a></div>
+<div id="lstnumberx1" class="ltx_listingline">
+            <span class="ltx_tag ltx_tag_listingline">1</span>
+            
+            
+            
+          <span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">if</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">x</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">bound</span><span class="ltx_text" style="font-size:90%;">)</span><span class="ltx_text ltx_lst_space" style="font-size:90%;">  </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>Outer<span class="ltx_text ltx_lst_space"> </span>branch</span></span>
+</div>
+<div id="lstnumberx2" class="ltx_listingline">
+            <span class="ltx_tag ltx_tag_listingline">2</span>
+            
+            
+            
+          <span class="ltx_text ltx_lst_space" style="font-size:90%;">    </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>Inner<span class="ltx_text ltx_lst_space"> </span>branch</span></span>
+</div>
+<div id="lstnumberx3" class="ltx_listingline">
+            <span class="ltx_tag ltx_tag_listingline">3</span>
+            
+            
+            
+          <span class="ltx_text ltx_lst_space" style="font-size:90%;">    </span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">for</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">int</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">i</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">=</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">0;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">i</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">iterator</span><span class="ltx_text" style="font-size:90%;">;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">++</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">i</span><span class="ltx_text" style="font-size:90%;">)</span>
+</div>
+<div id="lstnumberx4" class="ltx_listingline">
+            <span class="ltx_tag ltx_tag_listingline">4</span>
+            
+            
+            
+          <span class="ltx_text ltx_lst_space" style="font-size:90%;">        </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">some_operations</span><span class="ltx_text" style="font-size:90%;">&gt;;</span>
+</div>
+</div>
+<figcaption class="ltx_caption"><span class="ltx_tag ltx_tag_float">Listing 1: </span>Sample code with potential inner branch resolutions before outer branch.</figcaption>
+</figure>
+<div id="S4.p2" class="ltx_para">
+<p class="ltx_p">To understand how PHT states update along the speculative path could be beneficial, let’s consider the pseudo-code from Listing <a href="#LST1" title="Listing 1 ‣ IV PHT Update in Speculative Execution Path ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a>. In this example, depending on the availability of <math id="S4.p2.m1" class="ltx_Math" alttext="bound" display="inline"><mrow><mi>b</mi><mo>⁢</mo><mi>o</mi><mo>⁢</mo><mi>u</mi><mo>⁢</mo><mi>n</mi><mo>⁢</mo><mi>d</mi></mrow></math> and <math id="S4.p2.m2" class="ltx_Math" alttext="iterator" display="inline"><mrow><mi>i</mi><mo>⁢</mo><mi>t</mi><mo>⁢</mo><mi>e</mi><mo>⁢</mo><mi>r</mi><mo>⁢</mo><mi>a</mi><mo>⁢</mo><mi>t</mi><mo>⁢</mo><mi>o</mi><mo>⁢</mo><mi>r</mi></mrow></math>, the outer branch may remain unresolved for several iterations of the inner branch while the inner branch can be resolved quickly.
+If the PHT entry for the inner branch is not allowed to update under the speculative path, the outcome for <span class="ltx_text ltx_font_italic">inner branch</span> will not be reflected on the PHT states as long as the <span class="ltx_text ltx_font_italic">outer branch</span> is not committed (or resolved). In that case, if the PHT state for inner branch was initially in the <em class="ltx_emph ltx_font_italic">not taken</em> state, then the BPU will continue to predict <em class="ltx_emph ltx_font_italic">not taken</em> even though the branch might be predominantly <em class="ltx_emph ltx_font_italic">taken</em> (which is typical in a <em class="ltx_emph ltx_font_italic">for</em> loop), in which case the system performance will be degraded because of considerable branch prediction errors. On the other hand, if the PHT entry is updated under speculative path then it will be adjusted to the <em class="ltx_emph ltx_font_italic">taken</em> state, and thus the branch predictor starts to have correct prediction within one or two iterations of the inner branch.</p>
+</div>
+<figure id="LST2" class="ltx_float ltx_lstlisting">
+<div class="ltx_listing ltx_lst_language_C ltx_lst_numbers_left ltx_lstlisting ltx_framed ltx_framed_rectangle ltx_listing">
+<div class="ltx_listing_data"><a href="data:text/plain;base64,Ym9vbCBjb250cm9sOwppZiAoaSA8IGJvdW5kKSAgICAgICAgICAvLyBQYXJlbnQgYnJhbmNoICh8XHRleHRjb2xvcntkYXJrZ3JlZW59eyRiX3AkfXwpCiAgICBzdGFydCA9IHJkdHNjKCk7CiAgICBpZiAoY29udHJvbCkgICAgICAgIC8vIENoaWxkIGJyYW5jaCAofFx0ZXh0Y29sb3J7ZGFya2dyZWVufXskYl9jJH18KQogICAgICAgIDxzb21lX29wZXJhdGlvbnM+OwogICAgZW5kID0gcmR0c2MoKTs=" download="">⬇</a></div>
+<div id="lstnumberx5" class="ltx_listingline">
+            <span class="ltx_tag ltx_tag_listingline">1</span>
+            
+            
+            
+          <span class="ltx_text ltx_lst_emph" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#006885;">bool</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">control</span><span class="ltx_text" style="font-size:90%;">;</span>
+</div>
+<div id="lstnumberx6" class="ltx_listingline">
+            <span class="ltx_tag ltx_tag_listingline">2</span>
+            
+            
+            
+          <span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">if</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">i</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">bound</span><span class="ltx_text" style="font-size:90%;">)</span><span class="ltx_text ltx_lst_space" style="font-size:90%;">          </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>Parent<span class="ltx_text ltx_lst_space"> </span>branch<span class="ltx_text ltx_lst_space"> </span>(<math id="lstnumberx6.m1" class="ltx_Math" alttext="b_{p}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mi mathcolor="#1F5600">p</mi></msub></math>)</span></span>
+</div>
+<div id="lstnumberx7" class="ltx_listingline">
+            <span class="ltx_tag ltx_tag_listingline">3</span>
+            
+            
+            
+          <span class="ltx_text ltx_lst_space" style="font-size:90%;">    </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">start</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">=</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">rdtsc</span><span class="ltx_text" style="font-size:90%;">();</span>
+</div>
+<div id="lstnumberx8" class="ltx_listingline">
+            <span class="ltx_tag ltx_tag_listingline">4</span>
+            
+            
+            
+          <span class="ltx_text ltx_lst_space" style="font-size:90%;">    </span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">if</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">control</span><span class="ltx_text" style="font-size:90%;">)</span><span class="ltx_text ltx_lst_space" style="font-size:90%;">        </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>Child<span class="ltx_text ltx_lst_space"> </span>branch<span class="ltx_text ltx_lst_space"> </span>(<math id="lstnumberx8.m1" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mi mathcolor="#1F5600">c</mi></msub></math>)</span></span>
+</div>
+<div id="lstnumberx9" class="ltx_listingline">
+            <span class="ltx_tag ltx_tag_listingline">5</span>
+            
+            
+            
+          <span class="ltx_text ltx_lst_space" style="font-size:90%;">        </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">some_operations</span><span class="ltx_text" style="font-size:90%;">&gt;;</span>
+</div>
+<div id="lstnumberx10" class="ltx_listingline">
+            <span class="ltx_tag ltx_tag_listingline">6</span>
+            
+            
+            
+          <span class="ltx_text ltx_lst_space" style="font-size:90%;">    </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">end</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">=</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">rdtsc</span><span class="ltx_text" style="font-size:90%;">();</span>
+</div>
+</div>
+<figcaption class="ltx_caption"><span class="ltx_tag ltx_tag_float">Listing 2: </span>Checking impact of PHT updates in speculation.</figcaption>
+</figure>
+<div id="S4.p3" class="ltx_para">
+<p class="ltx_p">The previous discussion has shown that it is advantageous to update PHT in BPU for nested branches in speculative path before its dependent branch’s resolution.
+However, when the dependent branch is eventually resolved and the entire speculative execution has to be squashed due to misprediction, the processor needs to determine a way to handle the PHT updates corresponding to the speculative branch instruction executions. Particularly, the BPU can choose to restore the PHT updates to the state right before the speculation starts, thus no PHT entries are polluted by the speculative branch instruction execution in the wrong path. However, two factors may hinder the adoption of such approach: 1) Restoring the initial PHT entries may require certain PHT state checkpointing mechanism that could incur higher hardware cost; 2) Even in the wrong speculative path, PHT updates due to resolution of speculative branches may still be useful under some circumstances (e.g., when the conditional values used in the speculative execution path are the same as the ones in architectural states). To find out whether PHT updates remain after speculative executions of branches that are later squashed, we develop a simple microbenchmark with core code snippet shown in Listing <a href="#LST2" title="Listing 2 ‣ IV PHT Update in Speculative Execution Path ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">2</span></a>. It measures the execution time for the child branch block (<math id="S4.p3.m1" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math>), which is under a parent branch <math id="S4.p3.m2" class="ltx_Math" alttext="b_{p}" display="inline"><msub><mi>b</mi><mi>p</mi></msub></math>.
+The experiment performs the following steps:</p>
+</div>
+<div id="S4.p4" class="ltx_para ltx_noindent">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">➊ Initialization:</span> In the initial step, we force the BPU to use the one-level predictor by executing a sequence of branches with random outcomes. This branching pattern will decrease the accuracy of history-based predictor, and enable the use of one-level prediction mode <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib9" title="BranchScope: a new side-channel attack on directional branch predictor" class="ltx_ref">5</a>]</cite>. With one-level prediction, the branch instruction address is directly used to index PHT. This makes it easier to control collision in order to infer state of a particular PHT entry later by the attacker.</p>
+</div>
+<div id="S4.p5" class="ltx_para ltx_noindent">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">➋ Trigger speculative execution of <math id="S4.p5.m1" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math>:</span> In this step, we first train the <math id="S4.p5.m2" class="ltx_Math" alttext="b_{p}" display="inline"><msub><mi>b</mi><mi>p</mi></msub></math> branch with <em class="ltx_emph ltx_font_italic">not taken</em> outcomes, and trigger mis-speculation by supplying a large <math id="S4.p5.m3" class="ltx_Math" alttext="i" display="inline"><mi>i</mi></math> value.
+Depending on the value of <math id="S4.p5.m4" class="ltx_Math" alttext="control" display="inline"><mrow><mi>c</mi><mo>⁢</mo><mi>o</mi><mo>⁢</mo><mi>n</mi><mo>⁢</mo><mi>t</mi><mo>⁢</mo><mi>r</mi><mo>⁢</mo><mi>o</mi><mo>⁢</mo><mi>l</mi></mrow></math>, <math id="S4.p5.m5" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math> will either be <em class="ltx_emph ltx_font_italic">taken</em> or <em class="ltx_emph ltx_font_italic">not taken</em>. We execute the code segments twice so that the PHT state of <math id="S4.p5.m6" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math> converges to either <em class="ltx_emph ltx_font_italic">taken</em> or <em class="ltx_emph ltx_font_italic">not taken</em> (if PHT updates are not squashed for transient executions of <math id="S4.p5.m7" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math>). We ensure <math id="S4.p5.m8" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math> is resolved before <math id="S4.p5.m9" class="ltx_Math" alttext="b_{p}" display="inline"><msub><mi>b</mi><mi>p</mi></msub></math> by caching <math id="S4.p5.m10" class="ltx_Math" alttext="control" display="inline"><mrow><mi>c</mi><mo>⁢</mo><mi>o</mi><mo>⁢</mo><mi>n</mi><mo>⁢</mo><mi>t</mi><mo>⁢</mo><mi>r</mi><mo>⁢</mo><mi>o</mi><mo>⁢</mo><mi>l</mi></mrow></math> and flushing <math id="S4.p5.m11" class="ltx_Math" alttext="bound" display="inline"><mrow><mi>b</mi><mo>⁢</mo><mi>o</mi><mo>⁢</mo><mi>u</mi><mo>⁢</mo><mi>n</mi><mo>⁢</mo><mi>d</mi></mrow></math>.</p>
+</div>
+<div id="S4.p6" class="ltx_para ltx_noindent">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">➌ Infer the outcome of <math id="S4.p6.m1" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math>:</span> In this step, we test whether the PHT state is altered by the execution of <math id="S4.p6.m2" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math> in transient execution. Specifically, we leverage the same code in Listing <a href="#LST2" title="Listing 2 ‣ IV PHT Update in Speculative Execution Path ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">2</span></a>. This time, we set <math id="S4.p6.m3" class="ltx_Math" alttext="i" display="inline"><mi>i</mi></math> within an in-range value, and preload variable <math id="S4.p6.m4" class="ltx_Math" alttext="i" display="inline"><mi>i</mi></math> and <math id="S4.p6.m5" class="ltx_Math" alttext="bound" display="inline"><mrow><mi>b</mi><mo>⁢</mo><mi>o</mi><mo>⁢</mo><mi>u</mi><mo>⁢</mo><mi>n</mi><mo>⁢</mo><mi>d</mi></mrow></math>. We then execute the code again with <math id="S4.p6.m6" class="ltx_Math" alttext="control" display="inline"><mrow><mi>c</mi><mo>⁢</mo><mi>o</mi><mo>⁢</mo><mi>n</mi><mo>⁢</mo><mi>t</mi><mo>⁢</mo><mi>r</mi><mo>⁢</mo><mi>o</mi><mo>⁢</mo><mi>l</mi></mrow></math> value set to 1 (i.e., <math id="S4.p6.m7" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math> should <em class="ltx_emph ltx_font_italic">be taken</em>) and measure the latency for executing the code block in Line 4-5.</p>
+</div>
+<figure id="S4.F1" class="ltx_figure">
+<div class="ltx_flex_figure">
+<div class="ltx_flex_cell ltx_flex_size_2">
+<figure id="S4.F1.sf1" class="ltx_figure ltx_figure_panel ltx_align_center"><img src="x1.png" id="S4.F1.sf1.g1" class="ltx_graphics ltx_img_square" width="191" height="201" alt="Refer to caption">
+<figcaption class="ltx_caption"><span class="ltx_tag ltx_tag_figure">(a) </span>b</figcaption>
+</figure>
+</div>
+<div class="ltx_flex_cell ltx_flex_size_2">
+<figure id="S4.F1.sf2" class="ltx_figure ltx_figure_panel ltx_align_center"><img src="x2.png" id="S4.F1.sf2.g1" class="ltx_graphics ltx_img_square" width="191" height="201" alt="Refer to caption">
+<figcaption class="ltx_caption"><span class="ltx_tag ltx_tag_figure">(b) </span>b</figcaption>
+</figure>
+</div>
+</div>
+<figcaption class="ltx_caption ltx_centering"><span class="ltx_tag ltx_tag_figure">Figure 1: </span>Distribution of latency for executing the <math id="S4.F1.m3" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math> code block (Line 4-5) in step ➌. The curves for <em class="ltx_emph ltx_font_italic">Taken</em> and <em class="ltx_emph ltx_font_italic">Not taken</em> correspond to the branch outcome of <math id="S4.F1.m4" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math> at step ➋.</figcaption>
+</figure>
+<figure id="LST3" class="ltx_float ltx_lstlisting">
+<div class="ltx_listing ltx_lst_language_C ltx_lstlisting ltx_framed ltx_framed_rectangle ltx_listing">
+<div class="ltx_listing_data"><a href="data:text/plain;base64,Ly8gKGEpIFNweQppbmZlcih8XHRleHRpdHt4fXwpIHsKIC8vIHxcdGV4dGNvbG9ye2RhcmtncmVlbn17XHRleHRiZnskYl9hJH19fDogY29sbGlkaW5nIHdpdGggfFx0ZXh0Y29sb3J7ZGFya2dyZWVufXtcdGV4dGJmeyRiX3YkfX18CiBpZiAoeCkgPHNvbWVfb3BlcmF0aW9ucz47Cn0KbWlzdHJhaW4ofFx0ZXh0aXR7eX18KSB7CiAvLyB8XHRleHRjb2xvcntkYXJrZ3JlZW59e1x0ZXh0YmZ7JGJfe2EwfSR9fXw6IGNvbGxpZGluZyB3aXRoIHxcdGV4dGNvbG9ye2RhcmtncmVlbn17XHRleHRiZnskYl97djB9JH19fAogaWYgKHkpIDxzb21lX29wZXJhdGlvbnM+Owp9Cm1haW4oKSB7CiBmb3JjZV8xX2xldmVsX2JwdSgpOwogLy8gU3RlcCAxOiBUcmFpbmluZyB8XHRleHRjb2xvcntkYXJrZ3JlZW59e1x0ZXh0YmZ7JGJfe3YwfSR9fXwgYW5kIHxcdGV4dGNvbG9ye2RhcmtncmVlbn17XHRleHRiZnskYl97dn0kfX18CiBtaXN0cmFpbih8XHRleHRiZnskeF9hJH18KTsgbWlzdHJhaW4ofFx0ZXh0YmZ7JHhfYSR9fCk7CiBpbmZlcih8XHRleHRiZnskeF9hJH18KTsgaW5mZXIofFx0ZXh0YmZ7JHhfYSR9fCk7CiAvKiBTdGVwIDI6IFRyaWdnZXIgdmljdGltICovCiAvLyBTdGVwIDM6IEluZmVyZW5jZQogaW5mZXIofFx0ZXh0YmZ7ISR4X2EkfXwpOwogc3RhcnQgPSByZHRzYygpOwogaW5mZXIofFx0ZXh0YmZ7ISR4X2EkfXwpOyAvLyBJbmZlciBzZWNyZXRzCiBlbmQgPSByZHRzYygpOwp9CgovLyAoYikgVmljdGltCm1haW4oKSB7CiAvLyBQYXJlbnQgYnJhbmNoOiB8XHRleHRjb2xvcntkYXJrZ3JlZW59e1x0ZXh0YmZ7JGJfe3YwfSR9fXwKIGlmICh8JHhfdiR8IDwgfCRib3VuZF92JHwpIHsKICAvKiB8XHRleHRjb2xvcntkYXJrZ3JlZW59eyR4X3YkfXwgY2FuIGJlIG91dCBvZgogIGJvdW5kIGluIHNwZWN1bGF0aW9uICovCgogIHggPSBhcnJheTFbfCR4X3YkfF07CiAgLyogeCBjYW4gYmUgdW5pbnRlbmRlZAogIHNlY3JldCB3aGlsZSBhcnJheTEKICBpdHNlbGYgaXMgbm90IHNlY3JldGl2ZQogIGluIHJlZ3VsYXIgcGF0aAogIG9mIHByb2dyYW0gZXhlY3V0aW9uICovCgogIC8vIFZpY3RpbSBicmFuY2g6IHxcdGV4dGNvbG9ye2RhcmtncmVlbn17XHRleHRiZnskYl97dn0kfX18CiAgaWYgKHgpIHsKICAgIDxzb21lX29wZXJhdGlvbnM+OwogIH0KfQ==" download="">⬇</a></div>
+<div id="lstnumberx11" class="ltx_listingline">
+<span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>(a)<span class="ltx_text ltx_lst_space"> </span>Spy</span></span>
+</div>
+<div id="lstnumberx12" class="ltx_listingline">
+<span class="ltx_text ltx_lst_identifier" style="font-size:90%;">infer</span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text" style="font-size:90%;"><span class="ltx_text ltx_font_italic">x</span></span><span class="ltx_text" style="font-size:90%;">)</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">{</span>
+</div>
+<div id="lstnumberx13" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx13.m1" class="ltx_Math" alttext="b_{a}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mi mathcolor="#1F5600">a</mi></msub></math>:<span class="ltx_text ltx_lst_space"> </span>colliding<span class="ltx_text ltx_lst_space"> </span>with<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx13.m2" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mi mathcolor="#1F5600">v</mi></msub></math></span></span>
+</div>
+<div id="lstnumberx14" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">if</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">x</span><span class="ltx_text" style="font-size:90%;">)</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">some_operations</span><span class="ltx_text" style="font-size:90%;">&gt;;</span>
+</div>
+<div id="lstnumberx15" class="ltx_listingline">
+<span class="ltx_text" style="font-size:90%;">}</span>
+</div>
+<div id="lstnumberx16" class="ltx_listingline">
+<span class="ltx_text ltx_lst_identifier" style="font-size:90%;">mistrain</span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text" style="font-size:90%;"><span class="ltx_text ltx_font_italic">y</span></span><span class="ltx_text" style="font-size:90%;">)</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">{</span>
+</div>
+<div id="lstnumberx17" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx17.m1" class="ltx_Math" alttext="b_{a0}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mrow><mi mathcolor="#1F5600">a</mi><mo>⁢</mo><mn mathcolor="#1F5600">0</mn></mrow></msub></math>:<span class="ltx_text ltx_lst_space"> </span>colliding<span class="ltx_text ltx_lst_space"> </span>with<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx17.m2" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mrow><mi mathcolor="#1F5600">v</mi><mo>⁢</mo><mn mathcolor="#1F5600">0</mn></mrow></msub></math></span></span>
+</div>
+<div id="lstnumberx18" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">if</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">y</span><span class="ltx_text" style="font-size:90%;">)</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">some_operations</span><span class="ltx_text" style="font-size:90%;">&gt;;</span>
+</div>
+<div id="lstnumberx19" class="ltx_listingline">
+<span class="ltx_text" style="font-size:90%;">}</span>
+</div>
+<div id="lstnumberx20" class="ltx_listingline">
+<span class="ltx_text ltx_lst_identifier" style="font-size:90%;">main</span><span class="ltx_text" style="font-size:90%;">()</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">{</span>
+</div>
+<div id="lstnumberx21" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">force_1_level_bpu</span><span class="ltx_text" style="font-size:90%;">();</span>
+</div>
+<div id="lstnumberx22" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>Step<span class="ltx_text ltx_lst_space"> </span>1:<span class="ltx_text ltx_lst_space"> </span>Training<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx22.m1" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mrow><mi mathcolor="#1F5600">v</mi><mo>⁢</mo><mn mathcolor="#1F5600">0</mn></mrow></msub></math><span class="ltx_text ltx_lst_space"> </span>and<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx22.m2" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mi mathcolor="#1F5600">v</mi></msub></math></span></span>
+</div>
+<div id="lstnumberx23" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">mistrain</span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text" style="font-size:90%;"><math id="lstnumberx23.m1" class="ltx_Math" alttext="x_{a}" display="inline"><msub><mi>x</mi><mi>a</mi></msub></math></span><span class="ltx_text" style="font-size:90%;">);</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">mistrain</span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text" style="font-size:90%;"><math id="lstnumberx23.m2" class="ltx_Math" alttext="x_{a}" display="inline"><msub><mi>x</mi><mi>a</mi></msub></math></span><span class="ltx_text" style="font-size:90%;">);</span>
+</div>
+<div id="lstnumberx24" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">infer</span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text" style="font-size:90%;"><math id="lstnumberx24.m1" class="ltx_Math" alttext="x_{a}" display="inline"><msub><mi>x</mi><mi>a</mi></msub></math></span><span class="ltx_text" style="font-size:90%;">);</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">infer</span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text" style="font-size:90%;"><math id="lstnumberx24.m2" class="ltx_Math" alttext="x_{a}" display="inline"><msub><mi>x</mi><mi>a</mi></msub></math></span><span class="ltx_text" style="font-size:90%;">);</span>
+</div>
+<div id="lstnumberx25" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">/*<span class="ltx_text ltx_lst_space"> </span>Step<span class="ltx_text ltx_lst_space"> </span>2:<span class="ltx_text ltx_lst_space"> </span>Trigger<span class="ltx_text ltx_lst_space"> </span>victim<span class="ltx_text ltx_lst_space"> </span>*/</span></span>
+</div>
+<div id="lstnumberx26" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>Step<span class="ltx_text ltx_lst_space"> </span>3:<span class="ltx_text ltx_lst_space"> </span>Inference</span></span>
+</div>
+<div id="lstnumberx27" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">infer</span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text" style="font-size:90%;"><span class="ltx_text ltx_font_bold">!<math id="lstnumberx27.m1" class="ltx_Math" alttext="x_{a}" display="inline"><msub><mi>x</mi><mi>a</mi></msub></math></span></span><span class="ltx_text" style="font-size:90%;">);</span>
+</div>
+<div id="lstnumberx28" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">start</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">=</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">rdtsc</span><span class="ltx_text" style="font-size:90%;">();</span>
+</div>
+<div id="lstnumberx29" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">infer</span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text" style="font-size:90%;"><span class="ltx_text ltx_font_bold">!<math id="lstnumberx29.m1" class="ltx_Math" alttext="x_{a}" display="inline"><msub><mi>x</mi><mi>a</mi></msub></math></span></span><span class="ltx_text" style="font-size:90%;">);</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>Infer<span class="ltx_text ltx_lst_space"> </span>secrets</span></span>
+</div>
+<div id="lstnumberx30" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">end</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">=</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">rdtsc</span><span class="ltx_text" style="font-size:90%;">();</span>
+</div>
+<div id="lstnumberx31" class="ltx_listingline">
+<span class="ltx_text" style="font-size:90%;">}</span>
+</div>
+<div id="lstnumberx32" class="ltx_listingline">
+</div>
+<div id="lstnumberx33" class="ltx_listingline">
+<span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>(b)<span class="ltx_text ltx_lst_space"> </span>Victim</span></span>
+</div>
+<div id="lstnumberx34" class="ltx_listingline">
+<span class="ltx_text ltx_lst_identifier" style="font-size:90%;">main</span><span class="ltx_text" style="font-size:90%;">()</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">{</span>
+</div>
+<div id="lstnumberx35" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>Parent<span class="ltx_text ltx_lst_space"> </span>branch:<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx35.m1" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mrow><mi mathcolor="#1F5600">v</mi><mo>⁢</mo><mn mathcolor="#1F5600">0</mn></mrow></msub></math></span></span>
+</div>
+<div id="lstnumberx36" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">if</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text" style="font-size:90%;"><math id="lstnumberx36.m1" class="ltx_Math" alttext="x_{v}" display="inline"><msub><mi>x</mi><mi>v</mi></msub></math></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;"><math id="lstnumberx36.m2" class="ltx_Math" alttext="bound_{v}" display="inline"><mrow><mi>b</mi><mo>⁢</mo><mi>o</mi><mo>⁢</mo><mi>u</mi><mo>⁢</mo><mi>n</mi><mo>⁢</mo><msub><mi>d</mi><mi>v</mi></msub></mrow></math></span><span class="ltx_text" style="font-size:90%;">)</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">{</span>
+</div>
+<div id="lstnumberx37" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;">  </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">/*<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx37.m1" class="ltx_Math" alttext="x_{v}" display="inline"><msub><mi mathcolor="#1F5600">x</mi><mi mathcolor="#1F5600">v</mi></msub></math><span class="ltx_text ltx_lst_space"> </span>can<span class="ltx_text ltx_lst_space"> </span>be<span class="ltx_text ltx_lst_space"> </span>out<span class="ltx_text ltx_lst_space"> </span>of</span></span>
+</div>
+<div id="lstnumberx38" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;">  </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">bound</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">in</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">speculation</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">*/</span>
+</div>
+<div id="lstnumberx39" class="ltx_listingline">
+</div>
+<div id="lstnumberx40" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;">  </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">x</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">=</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">array1</span><span class="ltx_text" style="font-size:90%;">[</span><span class="ltx_text" style="font-size:90%;"><math id="lstnumberx40.m1" class="ltx_Math" alttext="x_{v}" display="inline"><msub><mi>x</mi><mi>v</mi></msub></math></span><span class="ltx_text" style="font-size:90%;">];</span>
+</div>
+<div id="lstnumberx41" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;">  </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">/*<span class="ltx_text ltx_lst_space"> </span>x<span class="ltx_text ltx_lst_space"> </span>can<span class="ltx_text ltx_lst_space"> </span>be<span class="ltx_text ltx_lst_space"> </span>unintended</span></span>
+</div>
+<div id="lstnumberx42" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;">  </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">secret</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">while</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">array1</span>
+</div>
+<div id="lstnumberx43" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;">  </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">itself</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">is</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">not</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">secretive</span>
+</div>
+<div id="lstnumberx44" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;">  </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">in</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">regular</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">path</span>
+</div>
+<div id="lstnumberx45" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;">  </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">of</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">program</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">execution</span><span class="ltx_text ltx_lst_space ltx_font_italic" style="font-size:90%;color:#1F5600;"> </span><span class="ltx_text ltx_font_italic" style="font-size:90%;color:#1F5600;">*/</span>
+</div>
+<div id="lstnumberx46" class="ltx_listingline">
+</div>
+<div id="lstnumberx47" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;">  </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>Victim<span class="ltx_text ltx_lst_space"> </span>branch:<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx47.m1" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mi mathcolor="#1F5600">v</mi></msub></math></span></span>
+</div>
+<div id="lstnumberx48" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;">  </span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">if</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">x</span><span class="ltx_text" style="font-size:90%;">)</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">{</span>
+</div>
+<div id="lstnumberx49" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;">    </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">some_operations</span><span class="ltx_text" style="font-size:90%;">&gt;;</span>
+</div>
+<div id="lstnumberx50" class="ltx_listingline">
+<span class="ltx_text ltx_lst_space" style="font-size:90%;">  </span><span class="ltx_text" style="font-size:90%;">}</span>
+</div>
+<div id="lstnumberx51" class="ltx_listingline">
+<span class="ltx_text" style="font-size:90%;">}</span>
+</div>
+</div>
+<figcaption class="ltx_caption"><span class="ltx_tag ltx_tag_float">Listing 3: </span>High-level implementation of BranchSpec attacks.</figcaption>
+</figure>
+<div id="S4.p7" class="ltx_para">
+<p class="ltx_p">We run this experiments on Intel Skylake-based and Coffee Lake-based processors 1000 times for each configuration.
+Figure <a href="#S4.F1" title="Figure 1 ‣ IV PHT Update in Speculative Execution Path ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a> shows the distribution of the latency samples for executing Line 4-5 in step ➌. We observe that when the outcomes of <math id="S4.p7.m1" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math> in speculative path during the training phase (step ➋) is <math id="S4.p7.m2" class="ltx_Math" alttext="taken" display="inline"><mrow><mi>t</mi><mo>⁢</mo><mi>a</mi><mo>⁢</mo><mi>k</mi><mo>⁢</mo><mi>e</mi><mo>⁢</mo><mi>n</mi></mrow></math>, the latency for executing the code block Line 4-5 is shorter, which indicates <math id="S4.p7.m3" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math> in ➌ is correctly predicted (i.e., predicted to be <em class="ltx_emph ltx_font_italic">taken</em>). In contrast, if the speculative branch <math id="S4.p7.m4" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math> is resolved to <em class="ltx_emph ltx_font_italic">not taken</em> in step ➋, <math id="S4.p7.m5" class="ltx_Math" alttext="b_{c}" display="inline"><msub><mi>b</mi><mi>c</mi></msub></math> in step ➌ is mis-predicted (i.e., predicted <em class="ltx_emph ltx_font_italic">not taken</em>) as we can see the consistent higher execution latency. The results show that branch prediction is indeed influenced by the resolution outcome of branches in transient execution. Accordingly, we make the key observation that <span class="ltx_text ltx_font_bold">conditional branch under speculative paths alters the PHT states when the outcome of the branch is resolved, regardless of whether it is committed or not</span>. Therefore, it is possible to leverage branch predictor as the secret transmitting source in speculation attacks. To the best of our knowledge, this is the first work that studies information leakage threat due to BPU state update for speculative branch execution.</p>
+</div>
+</section>
+<section id="S5" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">V </span><span class="ltx_text ltx_font_smallcaps">BranchSpec - Overview</span>
+</h2>
+
+<div id="S5.p1" class="ltx_para">
+<p class="ltx_p">In this section, we show the overview of the BranchSpec attack design which performs information leakage by inferring secrets from BPU state updates in transient execution.</p>
+</div>
+<div id="S5.p2" class="ltx_para">
+<p class="ltx_p">Previous work has shown that recent processors utilize a 2-bit saturating counter in each PHT entry <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib9" title="BranchScope: a new side-channel attack on directional branch predictor" class="ltx_ref">5</a>]</cite>. Correspondingly, there are four possible states: <em class="ltx_emph ltx_font_italic">Strongly Taken</em> (<em class="ltx_emph ltx_font_italic">ST</em>), <em class="ltx_emph ltx_font_italic">Weakly Taken</em> (<em class="ltx_emph ltx_font_italic">WT</em>), <em class="ltx_emph ltx_font_italic">Weakly Not-taken</em> (<em class="ltx_emph ltx_font_italic">WN</em>) and <em class="ltx_emph ltx_font_italic">Strong Not-taken</em> (<em class="ltx_emph ltx_font_italic">SN</em>).
+Since the number of entries in the PHT structure is limited, the same PHT entry could be used by different branches (i.e., branches with colliding addresses). To unveil the state of a specific PHT entry, an attacker can observe the prediction pattern of a colliding branch in its own address space under one-level prediction.
+For example, if we execute an inference branch twice with <em class="ltx_emph ltx_font_italic">taken</em> outcome, and observe that the BPU is predicting <em class="ltx_emph ltx_font_italic">not taken</em> and <em class="ltx_emph ltx_font_italic">taken</em> respectively, then we can determine that the initial state of the target PHT entry is <em class="ltx_emph ltx_font_italic">WN</em>.
+To infer the outcome of a <span class="ltx_text ltx_font_italic">speculatively executed</span> victim branch <math id="S5.p2.m1" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math>, we can first use an attacker branch <math id="S5.p2.m2" class="ltx_Math" alttext="b_{a}" display="inline"><msub><mi>b</mi><mi>a</mi></msub></math> with a colliding address to preset the PHT state to either <em class="ltx_emph ltx_font_italic">taken</em> or <em class="ltx_emph ltx_font_italic">not-taken</em> followed by the <span class="ltx_text ltx_font_italic">speculative execution</span> of <math id="S5.p2.m3" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math>. Then we use <math id="S5.p2.m4" class="ltx_Math" alttext="b_{a}" display="inline"><msub><mi>b</mi><mi>a</mi></msub></math> to infer the state of PHT entry after the victim’s branch execution. If <math id="S5.p2.m5" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> is executed in a speculative execution path and its outcome is dependent on a secretive value, the sensitive information could be revealed after the speculation is corrected. Listing <a href="#LST3" title="Listing 3 ‣ IV PHT Update in Speculative Execution Path ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">3</span></a> shows a high-level implementation of the BranchSpec attack. Note that while terminologies for side channels are used, this technique could also be applied to covert channels.
+We now discuss how the attackers achieve each of these steps:</p>
+</div>
+<div id="S5.p3" class="ltx_para">
+<ol id="S5.I1" class="ltx_enumerate">
+<li id="S5.I1.i1" class="ltx_item" style="list-style-type:none;">
+<span class="ltx_tag ltx_tag_item"><span class="ltx_text ltx_font_bold">Step 1: </span></span> 
+<div id="S5.I1.i1.p1" class="ltx_para">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">Prepare PHT states for victim’s branches.</span> In this step, the attacker has two goals. Firstly, the attacker trains a branch <math id="S5.I1.i1.p1.m1" class="ltx_Math" alttext="b_{a0}" display="inline"><msub><mi>b</mi><mrow><mi>a</mi><mo>⁢</mo><mn>0</mn></mrow></msub></math> that is in collision with the parent branch <math id="S5.I1.i1.p1.m2" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi>b</mi><mrow><mi>v</mi><mo>⁢</mo><mn>0</mn></mrow></msub></math> in victim’s process. This will trigger wrong speculation in the victim process later. Mistraining of <math id="S5.I1.i1.p1.m3" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi>b</mi><mrow><mi>v</mi><mo>⁢</mo><mn>0</mn></mrow></msub></math> can be achieved by executing <math id="S5.I1.i1.p1.m4" class="ltx_Math" alttext="b_{a0}" display="inline"><msub><mi>b</mi><mrow><mi>a</mi><mo>⁢</mo><mn>0</mn></mrow></msub></math> twice with <math id="S5.I1.i1.p1.m5" class="ltx_Math" alttext="taken" display="inline"><mrow><mi>t</mi><mo>⁢</mo><mi>a</mi><mo>⁢</mo><mi>k</mi><mo>⁢</mo><mi>e</mi><mo>⁢</mo><mi>n</mi></mrow></math> outcome. This trains the corresponding PHT entry (<math id="S5.I1.i1.p1.m6" class="ltx_Math" alttext="PHT_{p}" display="inline"><mrow><mi>P</mi><mo>⁢</mo><mi>H</mi><mo>⁢</mo><msub><mi>T</mi><mi>p</mi></msub></mrow></math>) to ST/WT irrespective of initial state of <math id="S5.I1.i1.p1.m7" class="ltx_Math" alttext="PHT_{p}" display="inline"><mrow><mi>P</mi><mo>⁢</mo><mi>H</mi><mo>⁢</mo><msub><mi>T</mi><mi>p</mi></msub></mrow></math>. Secondly, it presets the state of the target PHT entry (<math id="S5.I1.i1.p1.m8" class="ltx_Math" alttext="PHT_{t}" display="inline"><mrow><mi>P</mi><mo>⁢</mo><mi>H</mi><mo>⁢</mo><msub><mi>T</mi><mi>t</mi></msub></mrow></math>), which is shared by <math id="S5.I1.i1.p1.m9" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> and <math id="S5.I1.i1.p1.m10" class="ltx_Math" alttext="b_{a}" display="inline"><msub><mi>b</mi><mi>a</mi></msub></math>.
+The preset operation can be done by executing <math id="S5.I1.i1.p1.m11" class="ltx_Math" alttext="b_{a}" display="inline"><msub><mi>b</mi><mi>a</mi></msub></math> twice with <em class="ltx_emph ltx_font_italic">taken</em> (<em class="ltx_emph ltx_font_italic">not taken</em>), which ensures that the state of <math id="S5.I1.i1.p1.m12" class="ltx_Math" alttext="PHT_{t}" display="inline"><mrow><mi>P</mi><mo>⁢</mo><mi>H</mi><mo>⁢</mo><msub><mi>T</mi><mi>t</mi></msub></mrow></math> is ST/WT (SN/WN).
+The attacker then invokes the execution of victim process and waits for <math id="S5.I1.i1.p1.m13" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> to be executed in speculation.</p>
+</div>
+</li>
+<li id="S5.I1.i2" class="ltx_item" style="list-style-type:none;">
+<span class="ltx_tag ltx_tag_item"><span class="ltx_text ltx_font_bold">Step 2: </span></span> 
+<div id="S5.I1.i2.p1" class="ltx_para">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">Victim execution in speculative path.</span> In this step, the victim’s speculative branch execution is performed and later squashed. The state of <math id="S5.I1.i2.p1.m1" class="ltx_Math" alttext="PHT_{t}" display="inline"><mrow><mi>P</mi><mo>⁢</mo><mi>H</mi><mo>⁢</mo><msub><mi>T</mi><mi>t</mi></msub></mrow></math> will be updated by <math id="S5.I1.i2.p1.m2" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> depending on the value of <math id="S5.I1.i2.p1.m3" class="ltx_Math" alttext="x" display="inline"><mi>x</mi></math>. The attacker can evict <math id="S5.I1.i2.p1.m4" class="ltx_Math" alttext="bound_{v}" display="inline"><mrow><mi>b</mi><mo>⁢</mo><mi>o</mi><mo>⁢</mo><mi>u</mi><mo>⁢</mo><mi>n</mi><mo>⁢</mo><msub><mi>d</mi><mi>v</mi></msub></mrow></math> to make the speculation window for <math id="S5.I1.i2.p1.m5" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi>b</mi><mrow><mi>v</mi><mo>⁢</mo><mn>0</mn></mrow></msub></math> sufficiently long so that <math id="S5.I1.i2.p1.m6" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> is resolved first in the speculative path.</p>
+</div>
+</li>
+<li id="S5.I1.i3" class="ltx_item" style="list-style-type:none;">
+<span class="ltx_tag ltx_tag_item"><span class="ltx_text ltx_font_bold">Step 3: </span></span> 
+<div id="S5.I1.i3.p1" class="ltx_para">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">Infer secret via probing <math id="S5.I1.i3.p1.m1" class="ltx_Math" alttext="\mathbf{PHT_{t}}" display="inline"><msub><mi>𝐏𝐇𝐓</mi><mi>𝐭</mi></msub></math> state.</span> In this step, the attacker tries to infer secrets by inspecting outcome of <math id="S5.I1.i3.p1.m2" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> via executing <math id="S5.I1.i3.p1.m3" class="ltx_Math" alttext="b_{a}" display="inline"><msub><mi>b</mi><mi>a</mi></msub></math> twice with the <em class="ltx_emph ltx_font_italic">opposite outcome</em> from <span class="ltx_text ltx_font_italic">Step 1</span> and measure the latency of branch <math id="S5.I1.i3.p1.m4" class="ltx_Math" alttext="b_{a}" display="inline"><msub><mi>b</mi><mi>a</mi></msub></math>’s executions.</p>
+</div>
+</li>
+</ol>
+</div>
+<figure id="S5.F2" class="ltx_figure"><img src="x3.png" id="S5.F2.g1" class="ltx_graphics ltx_centering ltx_img_landscape" width="332" height="243" alt="Refer to caption">
+<figcaption class="ltx_caption ltx_centering"><span class="ltx_tag ltx_tag_figure">Figure 2: </span>Possible change of <math id="S5.F2.m2" class="ltx_Math" alttext="PHT_{t}" display="inline"><mrow><mi>P</mi><mo>⁢</mo><mi>H</mi><mo>⁢</mo><msub><mi>T</mi><mi>t</mi></msub></mrow></math> states under exploitation.</figcaption>
+</figure>
+<div id="S5.p4" class="ltx_para">
+<p class="ltx_p">Figure <a href="#S5.F2" title="Figure 2 ‣ V BranchSpec - Overview ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">2</span></a> demonstrates state transition of <math id="S5.p4.m1" class="ltx_Math" alttext="PHT_{t}" display="inline"><mrow><mi>P</mi><mo>⁢</mo><mi>H</mi><mo>⁢</mo><msub><mi>T</mi><mi>t</mi></msub></mrow></math> after each step of BranchSpec where we preset <math id="S5.p4.m2" class="ltx_Math" alttext="PHT_{t}" display="inline"><mrow><mi>P</mi><mo>⁢</mo><mi>H</mi><mo>⁢</mo><msub><mi>T</mi><mi>t</mi></msub></mrow></math> state to <em class="ltx_emph ltx_font_italic">taken</em> in Step 1. We can see that the value of <math id="S5.p4.m3" class="ltx_Math" alttext="secret" display="inline"><mrow><mi>s</mi><mo>⁢</mo><mi>e</mi><mo>⁢</mo><mi>c</mi><mo>⁢</mo><mi>r</mi><mo>⁢</mo><mi>e</mi><mo>⁢</mo><mi>t</mi></mrow></math> is directly correlated with the prediction of the second infer operation in the spy’s inference stage.
+Similar PHT state diagrams can be generated for branches with <em class="ltx_emph ltx_font_italic">not taken</em> outcomes in Step 1 and <em class="ltx_emph ltx_font_italic">taken</em> outcomes in Step 3.
+Note that to easily create collisions, it is necessary to force the one-level prediction mechanism, which can be achieved as discussed in Section <a href="#S4" title="IV PHT Update in Speculative Execution Path ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">IV</span></a>.</p>
+</div>
+</section>
+<section id="S6" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">VI </span><span class="ltx_text ltx_font_smallcaps">BranchSpec: Side Channel Attacks</span>
+</h2>
+
+<div id="S6.p1" class="ltx_para">
+<p class="ltx_p">In this section, we demonstrate a side channel implementation of BranchSpec that infers <em class="ltx_emph ltx_font_italic">out-of-scope</em> data from a victim process via branch predictors.</p>
+</div>
+<section id="S6.SS1" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">VI-A </span><span class="ltx_text ltx_font_italic">Implementation of Side Channel</span>
+</h3>
+
+<div id="S6.SS1.p1" class="ltx_para">
+<p class="ltx_p">BranchSpec can be used as a side channel attack across privilege boundary as long as the attacker and victim processes run on the same physical core. Similar to Spectre, to carry out the attack, the adversary needs to first locate a vulnerable code gadget in the victim’s address space. After that, the attacker runs <span class="ltx_text ltx_font_italic">Step 1</span> as discussed in Section <a href="#S5" title="V BranchSpec - Overview ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">V</span></a> before triggering the victim’s execution. The rest of the steps are the same as before. Listing <a href="#LST4" title="Listing 4 ‣ VI-A Implementation of Side Channel ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">4</span></a> illustrates several vulnerable code patterns commonly found in real-world applications that can be used for BranchSpec. In each of the patterns, the outer branch is used to trigger the transient execution of the inner branches.
+Note that the expression itself used as the condition of the nested branch may not be confidential in the victim’s program semantic. But speculation can potentially enable access to unintended data through it (e.g., out-of-bound access). This makes BranchSpec even more dangerous than prior branch predictor based exploitation that requires secret-dependent branching in victim’s binary.
+Listing <a href="#LST4" title="Listing 4 ‣ VI-A Implementation of Side Channel ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">4</span></a> only contains a subset of vulnerable code patterns, any instruction sequence which has a nested conditional branch similar to these examples can potentially be exploited. Furthermore, prior works have shown that the Spectre V1 gadgets (i.e., memory indirection) can rarely be found in large-scale benign code base <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib20" title="Speculator: a tool to analyze speculative execution attacks and mitigations" class="ltx_ref">11</a>]</cite>. We note that to perform BranchSpec attack, the attackers essentially only have to identify code segments in victim where an array access is used to determine the outcome of a branch. Such code pattern can be more common practically.</p>
+</div>
+<figure id="LST4" class="ltx_float ltx_lstlisting">
+<div class="ltx_listing ltx_lst_language_C ltx_lst_numbers_left ltx_lstlisting ltx_framed ltx_framed_rectangle ltx_listing">
+<div class="ltx_listing_data"><a href="data:text/plain;base64,Ly8gKGEpIFR3by1sZXZlbCBjb25kaXRpb25hbCBicmFuY2hlcwppZiAoeCA8IGJvdW5kKSAvLyB8XHRleHRjb2xvcntkYXJrZ3JlZW59e1x0ZXh0YmZ7JGJfe3YwfSR9fXwKICAgaWYgKGFycmF5MVt4XSkgLy8gfFx0ZXh0Y29sb3J7ZGFya2dyZWVufXtcdGV4dGJmeyRiX3t2fSR9fXwKICAgICAgPHNvbWVfb3BlcmF0aW9ucz47CgovLyAoYikgTXVsdGktbGV2ZWwgc3BlY3VsYXRpb24KaWYgKHggPCBib3VuZCkgLy8gfFx0ZXh0Y29sb3J7ZGFya2dyZWVufXtcdGV4dGJmeyRiX3t2MH0kfX18CiAgICBmb3IgKGludCBpID0gMDsgaSA8IGJvdW5kOyBpKyspCiAgICAgICAgaWYgKGFycmF5MVt4ICsgaV0pIC8vIHxcdGV4dGNvbG9ye2RhcmtncmVlbn17XHRleHRiZnskYl97dn0kfX18CiAgICAgICAgICAgIDxzb21lX29wZXJhdGlvbnM+OwoKLy8gKGMpIExvb3AtYmFzZWQgc3BlY3VsYXRpb24KZm9yIChpbnQgaSA9IHg7IGkgPCBib3VuZDsgaSsrKSAvLyB8XHRleHRjb2xvcntkYXJrZ3JlZW59e1x0ZXh0YmZ7JGJfe3YwfSR9fXwKICAgIGlmIChhcnJheTFbaV0pICAvLyB8XHRleHRjb2xvcntkYXJrZ3JlZW59e1x0ZXh0YmZ7JGJfe3Z9JH19fAogICAgICAgIDxzb21lX29wZXJhdGlvbnM+Ow==" download="">⬇</a></div>
+<div id="lstnumberx52" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">1</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>(a)<span class="ltx_text ltx_lst_space"> </span>Two-level<span class="ltx_text ltx_lst_space"> </span>conditional<span class="ltx_text ltx_lst_space"> </span>branches</span></span>
+</div>
+<div id="lstnumberx53" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">2</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">if</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">x</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">bound</span><span class="ltx_text" style="font-size:90%;">)</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx53.m1" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mrow><mi mathcolor="#1F5600">v</mi><mo>⁢</mo><mn mathcolor="#1F5600">0</mn></mrow></msub></math></span></span>
+</div>
+<div id="lstnumberx54" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">3</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_space" style="font-size:90%;">   </span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">if</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">array1</span><span class="ltx_text" style="font-size:90%;">[</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">x</span><span class="ltx_text" style="font-size:90%;">])</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx54.m1" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mi mathcolor="#1F5600">v</mi></msub></math></span></span>
+</div>
+<div id="lstnumberx55" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">4</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_space" style="font-size:90%;">      </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">some_operations</span><span class="ltx_text" style="font-size:90%;">&gt;;</span>
+</div>
+<div id="lstnumberx56" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">5</span>
+              
+              
+              
+            
+</div>
+<div id="lstnumberx57" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">6</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>(b)<span class="ltx_text ltx_lst_space"> </span>Multi-level<span class="ltx_text ltx_lst_space"> </span>speculation</span></span>
+</div>
+<div id="lstnumberx58" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">7</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">if</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">x</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">bound</span><span class="ltx_text" style="font-size:90%;">)</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx58.m1" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mrow><mi mathcolor="#1F5600">v</mi><mo>⁢</mo><mn mathcolor="#1F5600">0</mn></mrow></msub></math></span></span>
+</div>
+<div id="lstnumberx59" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">8</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_space" style="font-size:90%;">    </span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">for</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">int</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">i</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">=</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">0;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">i</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">bound</span><span class="ltx_text" style="font-size:90%;">;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">i</span><span class="ltx_text" style="font-size:90%;">++)</span>
+</div>
+<div id="lstnumberx60" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">9</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_space" style="font-size:90%;">        </span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">if</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">array1</span><span class="ltx_text" style="font-size:90%;">[</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">x</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">+</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">i</span><span class="ltx_text" style="font-size:90%;">])</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx60.m1" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mi mathcolor="#1F5600">v</mi></msub></math></span></span>
+</div>
+<div id="lstnumberx61" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">10</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_space" style="font-size:90%;">            </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">some_operations</span><span class="ltx_text" style="font-size:90%;">&gt;;</span>
+</div>
+<div id="lstnumberx62" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">11</span>
+              
+              
+              
+            
+</div>
+<div id="lstnumberx63" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">12</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span>(c)<span class="ltx_text ltx_lst_space"> </span>Loop-based<span class="ltx_text ltx_lst_space"> </span>speculation</span></span>
+</div>
+<div id="lstnumberx64" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">13</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">for</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">int</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">i</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">=</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">x</span><span class="ltx_text" style="font-size:90%;">;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">i</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">bound</span><span class="ltx_text" style="font-size:90%;">;</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">i</span><span class="ltx_text" style="font-size:90%;">++)</span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx64.m1" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mrow><mi mathcolor="#1F5600">v</mi><mo>⁢</mo><mn mathcolor="#1F5600">0</mn></mrow></msub></math></span></span>
+</div>
+<div id="lstnumberx65" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">14</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_space" style="font-size:90%;">    </span><span class="ltx_text ltx_lst_keyword" style="font-size:90%;"><span class="ltx_text ltx_font_bold" style="color:#9D0081;">if</span></span><span class="ltx_text ltx_lst_space" style="font-size:90%;"> </span><span class="ltx_text" style="font-size:90%;">(</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">array1</span><span class="ltx_text" style="font-size:90%;">[</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">i</span><span class="ltx_text" style="font-size:90%;">])</span><span class="ltx_text ltx_lst_space" style="font-size:90%;">  </span><span class="ltx_text ltx_lst_comment" style="font-size:90%;"><span class="ltx_text ltx_font_italic" style="color:#1F5600;">//<span class="ltx_text ltx_lst_space"> </span><math id="lstnumberx65.m1" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi mathcolor="#1F5600">b</mi><mi mathcolor="#1F5600">v</mi></msub></math></span></span>
+</div>
+<div id="lstnumberx66" class="ltx_listingline">
+              <span class="ltx_tag ltx_tag_listingline">15</span>
+              
+              
+              
+            <span class="ltx_text ltx_lst_space" style="font-size:90%;">        </span><span class="ltx_text" style="font-size:90%;">&lt;</span><span class="ltx_text ltx_lst_identifier" style="font-size:90%;">some_operations</span><span class="ltx_text" style="font-size:90%;">&gt;;</span>
+</div>
+</div>
+<figcaption class="ltx_caption"><span class="ltx_tag ltx_tag_float">Listing 4: </span>BranchSpec gadgets for side channel exploitation.</figcaption>
+</figure>
+</section>
+<section id="S6.SS2" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">VI-B </span><span class="ltx_text ltx_font_italic">Speculation Window and BPU-exploitation Window</span>
+</h3>
+
+<div id="S6.SS2.p1" class="ltx_para">
+<p class="ltx_p">For BranchSpec side channels to be successful, there are two major restrictions to overcome. One is the <span class="ltx_text ltx_font_italic">speculation window</span>, which is the window for transient execution before the speculation is squashed. The length of speculation depends on how long it takes for the oldest branch instruction to resolve. Additionally, the maximum size of speculation window is inherently limited by the re-order buffer (ROB) size. Note that all transient execution attacks are subject to such constraint.
+In theory, the speculation window can be as large as the number of entries in the ROB. The attacker can manipulate the speculation window by controlling transient execution triggering events.
+Furthermore, as mentioned in Section <a href="#S5" title="V BranchSpec - Overview ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">V</span></a>, the attack steps rely on enforcement of one-level branch prediction. However, when sufficient global branch history is collected as more branch instructions are executed, BPU will eventually transit to the two-level prediction mechanism <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib9" title="BranchScope: a new side-channel attack on directional branch predictor" class="ltx_ref">5</a>]</cite>.
+Therefore, the number of conditional branches executed before triggering the history-based predictor is also critical for BranchSpec, which we term as <em class="ltx_emph ltx_font_italic">BPU-exploitation window</em>.
+Particularly, the size of BPU-exploitation window can restrict the number of conditional branches that are placed between <math id="S6.SS2.p1.m1" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi>b</mi><mrow><mi>v</mi><mo>⁢</mo><mn>0</mn></mrow></msub></math> and <math id="S6.SS2.p1.m2" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> for the attacker to sustain the ability to infer the outcome of <math id="S6.SS2.p1.m3" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math>.</p>
+</div>
+<div id="S6.SS2.p2" class="ltx_para">
+<p class="ltx_p">To find <span class="ltx_text ltx_font_italic">BPU-exploitation window</span>, we conduct the following experiment. We insert consecutive <math id="S6.SS2.p2.m1" class="ltx_Math" alttext="n" display="inline"><mi>n</mi></math> conditional branch instructions between <math id="S6.SS2.p2.m2" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi>b</mi><mrow><mi>v</mi><mo>⁢</mo><mn>0</mn></mrow></msub></math> and <math id="S6.SS2.p2.m3" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math>, and execute the BranchSpec sequences to transmit 1000 randomly generated bits. We repeat this experiment 100 times for each <math id="S6.SS2.p2.m4" class="ltx_Math" alttext="n" display="inline"><mi>n</mi></math> value and analyze the transmission accuracy.
+Since the randomly generated bits have roughly the same number of 1’s and 0’s, an transmission error rate close to 50% will indicate either <math id="S6.SS2.p2.m5" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> is not executed speculatively or does not directly influence the outcome of <math id="S6.SS2.p2.m6" class="ltx_Math" alttext="b_{a}" display="inline"><msub><mi>b</mi><mi>a</mi></msub></math>.</p>
+</div>
+<figure id="S6.F3" class="ltx_figure"><img src="x4.png" id="S6.F3.g1" class="ltx_graphics ltx_centering ltx_img_landscape" width="374" height="160" alt="Refer to caption">
+<figcaption class="ltx_caption ltx_centering"><span class="ltx_tag ltx_tag_figure">Figure 3: </span>Percentage of error as a function of number of additional speculatively executed branches.</figcaption>
+</figure>
+<div id="S6.SS2.p3" class="ltx_para">
+<p class="ltx_p">Figure <a href="#S6.F3" title="Figure 3 ‣ VI-B Speculation Window and BPU-exploitation Window ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">3</span></a> shows the error rates for the side channel as the value of <math id="S6.SS2.p3.m1" class="ltx_Math" alttext="n" display="inline"><mi>n</mi></math> changes.
+The window size can be determined by inspecting the point where sharp increase in error rate starts to appear.
+We can see that the error rate is only 0.05% when there are no additional branches between <math id="S6.SS2.p3.m2" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi>b</mi><mrow><mi>v</mi><mo>⁢</mo><mn>0</mn></mrow></msub></math> and <math id="S6.SS2.p3.m3" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math>. Up until 39 additional branches, the bit error rates can still be within 10% for both the Coffee Lake- and Skylake-based systems. We note that on top of <em class="ltx_emph ltx_font_italic">speculation window</em> that limits the number of instructions to speculate (e.g., around 200 <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib20" title="Speculator: a tool to analyze speculative execution attacks and mitigations" class="ltx_ref">11</a>]</cite>), the BPU-exploitation window does not necessarily pose a more stringent constraint as branches typically mark as boundary of basic blocks containing <em class="ltx_emph ltx_font_italic">multiple instructions</em>.
+Finally, when the number of additional branches is more than 48 for Coffee Lake processor (40 for Skylake processor), the error rate raises high, which potentially means that at this point, the one-level predictor is no longer active.</p>
+</div>
+<div id="S6.SS2.p4" class="ltx_para ltx_noindent">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">Limiting victim’s execution.</span> Another requirement for the success of BranchSpec side channel is that the victim should not execute branch <math id="S6.SS2.p4.m1" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> more than once with different outcomes (e.g., in a loop), otherwise it may pollute the state of <math id="S6.SS2.p4.m2" class="ltx_Math" alttext="PHT_{t}" display="inline"><mrow><mi>P</mi><mo>⁢</mo><mi>H</mi><mo>⁢</mo><msub><mi>T</mi><mi>t</mi></msub></mrow></math> relating to a specific secret. In order to precisely control execution of one single branch, previous non-speculative BPU attack <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib9" title="BranchScope: a new side-channel attack on directional branch predictor" class="ltx_ref">5</a>]</cite> leveraged victim slowdown that requires fine-grained victim execution interruption (e.g., through malicious OS). Interestingly, we observe that it is possible to limit the iterations of victim branch execution by controlling the <em class="ltx_emph ltx_font_italic">speculation window</em>.
+To understand why this is important, let’s focus on the code pattern in Listing <a href="#LST4" title="Listing 4 ‣ VI-A Implementation of Side Channel ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">4</span></a>(b). Here the branch <math id="S6.SS2.p4.m3" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> is inside a loop which itself is executed on the speculative path of <math id="S6.SS2.p4.m4" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi>b</mi><mrow><mi>v</mi><mo>⁢</mo><mn>0</mn></mrow></msub></math>. If the speculation window is large, it will allow multiple iterations of the <span class="ltx_text ltx_font_italic">for</span> loop to be executed speculatively, then the state of <math id="S6.SS2.p4.m5" class="ltx_Math" alttext="PHT_{t}" display="inline"><mrow><mi>P</mi><mo>⁢</mo><mi>H</mi><mo>⁢</mo><msub><mi>T</mi><mi>t</mi></msub></mrow></math> is updated by multiple executions of <math id="S6.SS2.p4.m6" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> (each based on a potentially distinct value). Under such scenario, the attacker no longer has the capability to infer the outcome of <math id="S6.SS2.p4.m7" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> corresponding to one secret reliably.
+However, if we limit the speculation window of <math id="S6.SS2.p4.m8" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi>b</mi><mrow><mi>v</mi><mo>⁢</mo><mn>0</mn></mrow></msub></math> such that only one iteration of <span class="ltx_text ltx_font_italic">for</span> loop finishes before the <math id="S6.SS2.p4.m9" class="ltx_Math" alttext="b_{v0}" display="inline"><msub><mi>b</mi><mrow><mi>v</mi><mo>⁢</mo><mn>0</mn></mrow></msub></math> is resolved, we can effectively control the victim branch execution without requiring explicit slowdown. Many speculation-triggering events can be manipulated to induce speculation with varying durations, including data eviction at various levels, TLB misses, different page-walk paths and page faults. Our empirical evaluation shows that the attacker can potentially control speculation window from <math id="S6.SS2.p4.m10" class="ltx_Math" alttext="20" display="inline"><mn>20</mn></math> cycles to <math id="S6.SS2.p4.m11" class="ltx_Math" alttext="2700" display="inline"><mn>2700</mn></math> cycles, enabling attackers to have flexible control over speculation depth.</p>
+</div>
+</section>
+<section id="S6.SS3" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">VI-C </span><span class="ltx_text ltx_font_italic">Implication of BranchSpec on Real-world Applications</span>
+</h3>
+
+<div id="S6.SS3.p1" class="ltx_para ltx_noindent">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">Cryptographic algorithms.</span> Encryption algorithms generally perform bit-wise operations. The key itself is usually stored in the address space of the encryption process. To protect against side channel attacks, cryptographic applications are recommended to not have secret-dependent branches <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib40" title="Red Hat CVE-2018-9056 hw: cpu: speculative execution branch predictor side-channel attack" class="ltx_ref">12</a>]</cite>. However, these implementations may contain branches with the condition of non-secretive data <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib42" title="New branch prediction vulnerabilities in openssl and necessary software countermeasures" class="ltx_ref">1</a>]</cite>. Therefore, they can still be vulnerable with BranchSpec as the attacker can take control of the non-sensitive code pattern with branches to access crypto keys in the speculation domain, and thus leak secretive key bits.</p>
+</div>
+<div id="S6.SS3.p2" class="ltx_para ltx_noindent">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">Machine learning applications.</span> With the rapid advances in machine learning (ML) techniques, ML models are increasingly regarded as the core intellectual property for model owner. In emerging ML techniques such as deep neural networks, model parameters are stored as matrices where only a small subset of parameters are non-zero. Those non-zero parameters are critical in determining model performance. Note that while the granularity of information inferred from BranchSpec can be limited in certain cases (e.g, only be able to infer if a value is zero), this attack can potentially build a shadow model with comparable performance as compared to the confidential one as ML models are typically insensitive to the magnitude of parameter values <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib39" title="Quantized neural networks: training neural networks with low precision weights and activations" class="ltx_ref">7</a>]</cite>.</p>
+</div>
+<div id="S6.SS3.p3" class="ltx_para ltx_noindent">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">Image processing programs.</span> Image processing application is another example which can be targeted by BranchSpec since they generally have per-pixel operations (e.g., transformation function) depending on the pixel value of an image <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib41" title="Controlled-channel attacks: deterministic side channels for untrusted operating systems" class="ltx_ref">18</a>]</cite>. An attacker can exploit BranchSpec code gadgets to speculatively load each pixel and leak information that could be used to recover images with high confidence.</p>
+</div>
+</section>
+</section>
+<section id="S7" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">VII </span><span class="ltx_text ltx_font_smallcaps">Implementation of BranchSpec Covert Channel</span>
+</h2>
+
+<div id="S7.p1" class="ltx_para">
+<p class="ltx_p">In this section, we discuss a covert channel implementation using BranchSpec and evaluate its effectiveness in terms of transmission accuracy and bit rates.</p>
+</div>
+<div id="S7.p2" class="ltx_para ltx_noindent">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">Construction of covert channel.</span>
+To carry out a covert channel attack, the <span class="ltx_text ltx_font_italic">spy</span> executes Step 1, then waits for the <span class="ltx_text ltx_font_italic">trojan</span> to execute Step 2 before inferring the secret in Step 3.
+Note that the trojan can transmit any data from its address space due to exploitation of speculation, regardless of whether it has direct access to it or not.
+The trojan code gadget can be any value-dependent conditional branch executed in the speculative path. The entire sequence of execution for one bit transmission after forcing one-level BPU is as follows: <em class="ltx_emph ltx_font_italic">Spy Initialization:</em> execute <math id="S7.p2.m1" class="ltx_Math" alttext="b_{a}" display="inline"><msub><mi>b</mi><mi>a</mi></msub></math> with <em class="ltx_emph ltx_font_italic">taken</em> outcome twice (set <math id="S7.p2.m2" class="ltx_Math" alttext="PHT_{t}" display="inline"><mrow><mi>P</mi><mo>⁢</mo><mi>H</mi><mo>⁢</mo><msub><mi>T</mi><mi>t</mi></msub></mrow></math> to ST/WT) <math id="S7.p2.m3" class="ltx_Math" alttext="\rightarrow" display="inline"><mo stretchy="false">→</mo></math> <em class="ltx_emph ltx_font_italic">Trojan training</em> <math id="S7.p2.m4" class="ltx_Math" alttext="\rightarrow" display="inline"><mo stretchy="false">→</mo></math> <em class="ltx_emph ltx_font_italic">Spy Inference:</em> execute <math id="S7.p2.m5" class="ltx_Math" alttext="b_{a}" display="inline"><msub><mi>b</mi><mi>a</mi></msub></math> with <em class="ltx_emph ltx_font_italic">not taken</em> outcome twice. Listing <a href="#LST3" title="Listing 3 ‣ IV PHT Update in Speculative Execution Path ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">3</span></a> can be used as a template for covert communication through modulating speculative branch executions.
+We implement a BranchSpec covert channel that has a high accuracy of 99.95% with the transmission rate of 6.2Kbps.</p>
+</div>
+<figure id="S7.F4" class="ltx_figure"><img src="x5.png" id="S7.F4.g1" class="ltx_graphics ltx_centering ltx_img_landscape" width="324" height="206" alt="Refer to caption">
+<figcaption class="ltx_caption ltx_centering"><span class="ltx_tag ltx_tag_figure">Figure 4: </span>Illustration of BranchSpec covert channel protocol.</figcaption>
+</figure>
+<figure id="S7.F5" class="ltx_figure">
+<div class="ltx_flex_figure">
+<div class="ltx_flex_cell ltx_flex_size_2">
+<figure id="S7.F5.sf1" class="ltx_figure ltx_figure_panel ltx_align_center"><img src="x6.png" id="S7.F5.sf1.g1" class="ltx_graphics ltx_img_landscape" width="382" height="89" alt="Refer to caption">
+<figcaption class="ltx_caption"><span class="ltx_tag ltx_tag_figure">(a) </span>b</figcaption>
+</figure>
+</div>
+<div class="ltx_flex_cell ltx_flex_size_2">
+<figure id="S7.F5.sf2" class="ltx_figure ltx_figure_panel ltx_align_center"><img src="x7.png" id="S7.F5.sf2.g1" class="ltx_graphics ltx_img_landscape" width="382" height="85" alt="Refer to caption">
+<figcaption class="ltx_caption"><span class="ltx_tag ltx_tag_figure">(b) </span>b</figcaption>
+</figure>
+</div>
+</div>
+<figcaption class="ltx_caption ltx_centering"><span class="ltx_tag ltx_tag_figure">Figure 5: </span>Latency traces for a 50-bit transmission by <span class="ltx_text ltx_font_italic">Spy</span> corresponding to the covert channel in Figure <a href="#S7.F4" title="Figure 4 ‣ VII Implementation of BranchSpec Covert Channel ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">4</span></a>. Decoding for bit 16-25 is highlighted in the boxes.</figcaption>
+</figure>
+<div id="S7.p3" class="ltx_para">
+<p class="ltx_p">We note that the aforementioned implementation can be further optimized to improve the transmission efficiency of the covert channel attack. Firstly, as we have discussed in Section <a href="#S6.SS2" title="VI-B Speculation Window and BPU-exploitation Window ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">VI-B</span></a>, once the one-level prediction is enabled, there is a BPU-exploitation window within which a number of subsequent branch predictions will be made under such mode. Therefore, instead of performing the one-level prediction enforcement operation for each bit transmission (which is time consuming), it is possible to chain the transmission of multiple bits before triggering the one-level prediction mode again. We empirically find that the attacker can chain 26 bits with a minimal transmission error rate of 3%. Secondly, the spy’s initialization step can also be eliminated to simplify the transmission process of one bit. Specifically, we observe that at the end of the inference operation in <span class="ltx_text ltx_font_italic">Step 3</span>, the targeted PHT state is always set to either ST/WT or SN/WN.
+If <math id="S7.p3.m1" class="ltx_Math" alttext="PHT_{t}" display="inline"><mrow><mi>P</mi><mo>⁢</mo><mi>H</mi><mo>⁢</mo><msub><mi>T</mi><mi>t</mi></msub></mrow></math> is SN/WN, instead of executing <math id="S7.p3.m2" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> twice with <em class="ltx_emph ltx_font_italic">not taken</em> outcomes, the spy can run <math id="S7.p3.m3" class="ltx_Math" alttext="b_{v}" display="inline"><msub><mi>b</mi><mi>v</mi></msub></math> with <em class="ltx_emph ltx_font_italic">taken</em> outcome two times and observe the execution latency for the second branch execution.
+We can thus remove the need for the spy’s <em class="ltx_emph ltx_font_italic">initialization</em> operation by alternating the its inference operation between running <math id="S7.p3.m4" class="ltx_Math" alttext="b_{a}" display="inline"><msub><mi>b</mi><mi>a</mi></msub></math> with <em class="ltx_emph ltx_font_italic">not taken</em> and with <em class="ltx_emph ltx_font_italic">taken</em>. <span class="ltx_text" style="color:#000000;">The communication protocol between spy and trojan is illustrated in Figure <a href="#S7.F4" title="Figure 4 ‣ VII Implementation of BranchSpec Covert Channel ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">4</span></a>. It shows how the trojan can chain 3 bits ‘010’ with the merging of inference and initialization for consecutive bit transmissions.</span>
+<span class="ltx_text" style="color:#000000;">Figure <a href="#S7.F5" title="Figure 5 ‣ VII Implementation of BranchSpec Covert Channel ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">5</span></a> shows the latency traces (obtained by the <span class="ltx_text ltx_font_italic">spy</span>) corresponding to the inference stage for the transmission of 50 randomly generated bits. As we can see, the spy can observe a clear pattern distinguishing bit ‘0’ and bit ‘1’ transmitted by the trojan for both Skylake- and Coffee Lake-based processors.</span> Lastly, by applying these two optimizations, the BranchSpec covert channel can achieve a peak transmission rate of 131Kbps within <span class="ltx_text" style="color:#000000;">4</span>% of raw error rate.</p>
+</div>
+</section>
+<section id="S8" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">VIII </span><span class="ltx_text ltx_font_smallcaps">Discussion of Mitigation Techniques</span>
+</h2>
+
+<div id="S8.p1" class="ltx_para">
+<p class="ltx_p">The root cause of the identified vulnerability is that branch pattern history is updated by branch instructions resolved in speculative path that is later squashed. This enables a new attack vector where the adversary can leverage branch predictor for transmitting secrets in transient execution.
+We emphasize that BranchSpec exploits a microarchitecture-level design choice for BPU in terms of management of branch outcomes resolved in speculation. In this section we discuss several possible mitigation techniques and their tradeoffs:
+</p>
+</div>
+<div id="S8.p2" class="ltx_para ltx_noindent">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">Restoring BPU states for transient branches.</span> One possible mitigation is to restore the state of BPU’s pattern history to the original state after mis-speculation. This can be done by taking checkpoints for PHT state before speculation. However, such checkpointing/restoring procedure has not been applied in modern processors, potentially due to the non-trivial cost for keeping track of PHT state changes in transient execution path. Instead of accurately restoring the BPU states after mis-speculation, one potential way of alleviating the restoration overhead is to reset/obfuscate PHT states that have been altered by transient branch instructions.</p>
+</div>
+<div id="S8.p3" class="ltx_para ltx_noindent">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">Invisible PHT entry.</span> Additionally, the processor can dedicate a segment of the PHT for speculative branches. Each PHT entry in this region will be associated with a unique process id. When a branch is resolved while being in the speculative path, instead of directly updating the corresponding PHT entry, the BPU will store the updated PHT state along with the process id separately. In case the BPU needs to make a prediction for this branch, the speculatively updated PHT will be used if the process id matches, otherwise the regular PHT entry will be utilized. When the corresponding branch is committed, the PHT entry will be merged with the original entry.</p>
+</div>
+<div id="S8.p4" class="ltx_para ltx_noindent">
+<p class="ltx_p"><span class="ltx_text ltx_font_bold">Delaying PHT update in speculation.</span> If the PHT update for a branch instruction is delayed to the point when the instruction is committed (or at least when it can no longer be squashed by any prior instruction), branch resolutions in wrong speculation path will no longer affect BPU. This will annul the possibility that unintended program data influence the state of PHT. Note that delaying the update of BPU internal state can negatively impact the speculation performance for software applications <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib14" title="The effect of speculatively updating branch history on branch prediction accuracy, revisited" class="ltx_ref">6</a>]</cite>.</p>
+</div>
+</section>
+<section id="S9" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">IX </span><span class="ltx_text ltx_font_smallcaps">Related Work</span>
+</h2>
+
+<div id="S9.p1" class="ltx_para">
+<p class="ltx_p">Microarchitectural side channels have raised unprecedented concerns for information security. Transient execution attacks exploit hardware-based side channels and combine them with speculation to exfiltrate unintended data. While previous attacks mostly leveraged BPU to <em class="ltx_emph ltx_font_italic">trigger</em> speculation, our work demonstrates that BPU could be manipulated as the secret transmitting medium in transient execution attacks. Many existing transient execution attacks utilize cache timing channels to emit secrets <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib33" title="Survey of transient execution attacks" class="ltx_ref">17</a>]</cite>, and several mitigation techniques have been proposed to eliminate footprints of transient executions in cache hierarchy <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib26" title="InvisiSpec: making speculative execution invisible in the cache hierarchy" class="ltx_ref">19</a>, <a href="#bib.bib32" title="CleanupSpec: an ’undo’ approach to safe speculation" class="ltx_ref">13</a>]</cite>. These mechanisms do not defend against BranchSpec attacks. Our work reveals a new transient execution attack vector, and emphasizes the need for secure branch prediction mechanisms in speculative execution.</p>
+</div>
+<div id="S9.p2" class="ltx_para">
+<p class="ltx_p">BranchScope <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib9" title="BranchScope: a new side-channel attack on directional branch predictor" class="ltx_ref">5</a>]</cite> demonstrates a non-speculative side channel that exfiltrates data from code pattern with secret-dependent branching. Lee <span class="ltx_text ltx_font_italic">et. al.</span> <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib10" title="Inferring fine-grained control flow inside sgx enclaves with branch shadowing" class="ltx_ref">10</a>]</cite> have exploited the <span class="ltx_text" style="color:#000000;">last branch record (LBR)</span> to recover private exponents of cryptographic applications running in an enclave. BranchSpec is different from these works since it harnesses BPU state updates in the speculative path (depending on the value of speculatively accessed data).
+Evtyushkin <span class="ltx_text ltx_font_italic">et. al.</span> <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib8" title="Understanding and mitigating covert channels through branch predictors" class="ltx_ref">4</a>]</cite> demonstrate covert channels that modulate outcomes of a large set of branches in BPU. Our BranchSpec-based covert channel has shown the use of speculative branch execution to reach high bandwidth while maintaining low error rate.
+Furthermore, Zhang <span class="ltx_text ltx_font_italic">et.al.</span> <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib7" title="Exploring branch predictors for constructing transient execution trojans" class="ltx_ref">26</a>]</cite> present a transient execution trojan that hijacks control flow by poisoning BTB in the speculative path. Since BranchSpec serves as secret-emitting speculative side channels, this technique can be applied in BranchSpec to mount attacks with even stronger capability.</p>
+</div>
+<div id="S9.p3" class="ltx_para">
+<p class="ltx_p">There are several system-level defense techniques proposed <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib43" title="Branch Target Injection / CVE-2017-5715 / INTEL-SA-00088" class="ltx_ref">3</a>, <a href="#bib.bib18" title="Bounds check bypass" class="ltx_ref">2</a>]</cite> to mitigate transient execution attacks. However, these techniques are ineffective against BranchSpec as they either do not defend all PHT-based attacks or could involve substantial performance overhead. Finally, several recent works have proposed architecture support to limit speculatively accessed data from propagating to instructions that can alter observable microarchitecture states <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib23" title="NDA: preventing speculative execution attacks at their source" class="ltx_ref">16</a>, <a href="#bib.bib24" title="Speculative Taint Tracking (STT): a comprehensive protection for speculatively accessed data" class="ltx_ref">25</a>]</cite>. We envision that if deployed in real systems, these approaches can potentially be used to identify such information leakage threat.</p>
+</div>
+</section>
+<section id="S10" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">X </span><span class="ltx_text ltx_font_smallcaps">Conclusion</span>
+</h2>
+
+<div id="S10.p1" class="ltx_para">
+<p class="ltx_p">In this paper, we present BranchSpec, a new information leakage attack in real systems that exfiltrates secrets through speculative branch executions. We observe that transient executions of conditional branches can change the PHT state in BPU, and such changes remain even if the speculatively executed branches are squashed. We find that this enables adversaries to harness branch predictor as the transmitting medium in transient execution attacks.
+To validate this vulnerability, we demonstrate a side channel where the attacker infers the outcome of a branch that is executed speculatively by the victim, and a covert channel that modulates speculative branch executions for illicit communication. Our evaluations show that BranchSpec is able to manifest successfully on recent Intel processors. We further discuss potential architecture-level protection techniques to mitigate the newly discovered attacks. Our work highlights the need for future research on secure branch prediction mechanisms for processor speculation.</p>
+</div>
+</section>
+<section id="bib" class="ltx_bibliography">
+<h2 class="ltx_title ltx_title_bibliography">References</h2>
+
+<ul id="bib.L1" class="ltx_biblist">
+<li id="bib.bib42" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">O. Acıiçmez, S. Gueron, and J. Seifert</span><span class="ltx_text ltx_bib_year"> (2007)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">New branch prediction vulnerabilities in openssl and necessary software countermeasures</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">Springer IMACC</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 185–203</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S6.SS3.p1" title="VI-C Implication of BranchSpec on Real-world Applications ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§VI-C</span></a>.
+</span>
+</li>
+<li id="bib.bib18" class="ltx_bibitem ltx_bib_misc">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[2]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Bounds check bypass</span>.
+</span>
+<span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a href="https://software.intel.com/security-software-guidance/software-guidance/bounds-check-bypass" title="" class="ltx_ref ltx_bib_external">Link</a></span>
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S9.p3" title="IX Related Work ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IX</span></a>.
+</span>
+</li>
+<li id="bib.bib43" class="ltx_bibitem ltx_bib_misc">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[3]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Branch Target Injection / CVE-2017-5715 / INTEL-SA-00088 </span>.
+</span>
+<span class="ltx_bibblock"> <span class="ltx_text ltx_bib_publisher">Intel</span>.
+</span>
+<span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a href="https://software.intel.com/security-software-guidance/advisory-guidance/branch-target-injection" title="" class="ltx_ref ltx_bib_external">Link</a></span>
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S3.p1" title="III Threat Model ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§III</span></a>,
+<a href="#S9.p3" title="IX Related Work ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IX</span></a>.
+</span>
+</li>
+<li id="bib.bib8" class="ltx_bibitem ltx_bib_article">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[4]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">D. Evtyushkin, D. Ponomarev, and N. Abu-Ghazaleh</span><span class="ltx_text ltx_bib_year"> (2016)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Understanding and mitigating covert channels through branch predictors</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_journal">ACM TACO</span> <span class="ltx_text ltx_bib_volume">13</span> (<span class="ltx_text ltx_bib_number">1</span>), <span class="ltx_text ltx_bib_pages"> pp. 1–23</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p4" title="I Introduction ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§I</span></a>,
+<a href="#S2.SS2.p1" title="II-B Side Channels and Transient Execution Attacks ‣ II Background ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§II-B</span></a>,
+<a href="#S9.p2" title="IX Related Work ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IX</span></a>.
+</span>
+</li>
+<li id="bib.bib9" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[5]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">D. Evtyushkin, R. Riley, N. Abu-Ghazaleh, and D. Ponomarev</span><span class="ltx_text ltx_bib_year"> (2018)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">BranchScope: a new side-channel attack on directional branch predictor</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">ACM ASPLOS</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 693–707</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p4" title="I Introduction ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§I</span></a>,
+<a href="#S2.SS1.p1" title="II-A Branch Prediction Mechanism ‣ II Background ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§II-A</span></a>,
+<a href="#S3.p1" title="III Threat Model ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§III</span></a>,
+<a href="#S4.p4" title="IV PHT Update in Speculative Execution Path ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IV</span></a>,
+<a href="#S5.p2" title="V BranchSpec - Overview ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§V</span></a>,
+<a href="#S6.SS2.p1" title="VI-B Speculation Window and BPU-exploitation Window ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§VI-B</span></a>,
+<a href="#S6.SS2.p4" title="VI-B Speculation Window and BPU-exploitation Window ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§VI-B</span></a>,
+<a href="#S9.p2" title="IX Related Work ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IX</span></a>.
+</span>
+</li>
+<li id="bib.bib14" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[6]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">E. Hao, P. Chang, and Y. N. Patt</span><span class="ltx_text ltx_bib_year"> (1994)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">The effect of speculatively updating branch history on branch prediction accuracy, revisited</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">IEEE MICRO</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 228–232</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S8.p4" title="VIII Discussion of Mitigation Techniques ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§VIII</span></a>.
+</span>
+</li>
+<li id="bib.bib39" class="ltx_bibitem ltx_bib_article">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[7]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">I. Hubara, M. Courbariaux, D. Soudry, R. El-Yaniv, and Y. Bengio</span><span class="ltx_text ltx_bib_year"> (2017)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Quantized neural networks: training neural networks with low precision weights and activations</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_journal">The Journal of Machine Learning Research</span> <span class="ltx_text ltx_bib_volume">18</span> (<span class="ltx_text ltx_bib_number">1</span>), <span class="ltx_text ltx_bib_pages"> pp. 6869–6898</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S6.SS3.p2" title="VI-C Implication of BranchSpec on Real-world Applications ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§VI-C</span></a>.
+</span>
+</li>
+<li id="bib.bib2" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[8]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">P. Kocher, J. Horn, A. Fogh, D. Genkin, D. Gruss, W. Haas, M. Hamburg, M. Lipp, S. Mangard, T. Prescher, <span class="ltx_text ltx_bib_etal">et al.</span></span><span class="ltx_text ltx_bib_year"> (2019)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Spectre attacks: exploiting speculative execution</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">IEEE S&amp;P</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 1–19</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p1" title="I Introduction ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§I</span></a>.
+</span>
+</li>
+<li id="bib.bib38" class="ltx_bibitem ltx_bib_article">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[9]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">V. R. Kommareddy, B. Zhang, F. Yao, R. Ewetz, and A. Awad</span><span class="ltx_text ltx_bib_year"> (2019)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Are crossbar memories secure? new security vulnerabilities in crossbar memories</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_journal">IEEE CAL</span> <span class="ltx_text ltx_bib_volume">18</span> (<span class="ltx_text ltx_bib_number">2</span>), <span class="ltx_text ltx_bib_pages"> pp. 174–177</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S2.SS2.p1" title="II-B Side Channels and Transient Execution Attacks ‣ II Background ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§II-B</span></a>.
+</span>
+</li>
+<li id="bib.bib10" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[10]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">S. Lee, M. Shih, P. Gera, T. Kim, H. Kim, and M. Peinado</span><span class="ltx_text ltx_bib_year"> (2017)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Inferring fine-grained control flow inside sgx enclaves with branch shadowing</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">USENIX Security</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 557–574</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S3.p1" title="III Threat Model ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§III</span></a>,
+<a href="#S9.p2" title="IX Related Work ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IX</span></a>.
+</span>
+</li>
+<li id="bib.bib20" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[11]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">A. Mambretti, M. Neugschwandtner, A. Sorniotti, E. Kirda, W. Robertson, and A. Kurmus</span><span class="ltx_text ltx_bib_year"> (2019)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Speculator: a tool to analyze speculative execution attacks and mitigations</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">ACSAC</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 747–761</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p4" title="I Introduction ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§I</span></a>,
+<a href="#S4.p1" title="IV PHT Update in Speculative Execution Path ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IV</span></a>,
+<a href="#S6.SS1.p1" title="VI-A Implementation of Side Channel ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§VI-A</span></a>,
+<a href="#S6.SS2.p3" title="VI-B Speculation Window and BPU-exploitation Window ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§VI-B</span></a>.
+</span>
+</li>
+<li id="bib.bib40" class="ltx_bibitem ltx_bib_misc">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[12]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Red Hat CVE-2018-9056 hw: cpu: speculative execution branch predictor side-channel attack</span>.
+</span>
+<span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a href="https://bugzilla.redhat.com/show_bug.cgi?id=1561794" title="" class="ltx_ref ltx_bib_external">Link</a></span>
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S6.SS3.p1" title="VI-C Implication of BranchSpec on Real-world Applications ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§VI-C</span></a>.
+</span>
+</li>
+<li id="bib.bib32" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[13]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">G. Saileshwar and M. K. Qureshi</span><span class="ltx_text ltx_bib_year"> (2019)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">CleanupSpec: an ’undo’ approach to safe speculation</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">IEEE MICRO</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 73–86</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p2" title="I Introduction ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§I</span></a>,
+<a href="#S1.p4" title="I Introduction ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§I</span></a>,
+<a href="#S9.p1" title="IX Related Work ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IX</span></a>.
+</span>
+</li>
+<li id="bib.bib3" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[14]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">J. E. Smith</span><span class="ltx_text ltx_bib_year"> (1998)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">A study of branch prediction strategies</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">ACM ISCA</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 202–215</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S2.SS1.p1" title="II-A Branch Prediction Mechanism ‣ II Background ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§II-A</span></a>.
+</span>
+</li>
+<li id="bib.bib21" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[15]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">S. Subramanian, M. C. Jeffrey, M. Abeydeera, H. R. Lee, V. A. Ying, J. Emer, and D. Sanchez</span><span class="ltx_text ltx_bib_year"> (2017)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Fractal: an execution model for fine-grain nested speculative parallelism</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">IEEE ISCA</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 587–599</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S4.p1" title="IV PHT Update in Speculative Execution Path ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IV</span></a>.
+</span>
+</li>
+<li id="bib.bib23" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[16]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">O. Weisse, I. Neal, K. Loughlin, T. F. Wenisch, and B. Kasikci</span><span class="ltx_text ltx_bib_year"> (2019)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">NDA: preventing speculative execution attacks at their source</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">IEEE ISCA</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 572–586</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S9.p3" title="IX Related Work ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IX</span></a>.
+</span>
+</li>
+<li id="bib.bib33" class="ltx_bibitem ltx_bib_article">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[17]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">W. Xiong and J. Szefer</span><span class="ltx_text ltx_bib_year"> (2020)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Survey of transient execution attacks</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_journal">arXiv preprint arXiv:2005.13435</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p2" title="I Introduction ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§I</span></a>,
+<a href="#S9.p1" title="IX Related Work ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IX</span></a>.
+</span>
+</li>
+<li id="bib.bib41" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[18]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Y. Xu, W. Cui, and M. Peinado</span><span class="ltx_text ltx_bib_year"> (2015)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Controlled-channel attacks: deterministic side channels for untrusted operating systems</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">IEEE S&amp;P</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 640–656</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S6.SS3.p3" title="VI-C Implication of BranchSpec on Real-world Applications ‣ VI BranchSpec: Side Channel Attacks ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§VI-C</span></a>.
+</span>
+</li>
+<li id="bib.bib26" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[19]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">M. Yan, J. Choi, D. Skarlatos, A. Morrison, C. Fletcher, and J. Torrellas</span><span class="ltx_text ltx_bib_year"> (2018)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">InvisiSpec: making speculative execution invisible in the cache hierarchy</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">IEEE MICRO</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 428–441</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p2" title="I Introduction ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§I</span></a>,
+<a href="#S1.p4" title="I Introduction ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§I</span></a>,
+<a href="#S9.p1" title="IX Related Work ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IX</span></a>.
+</span>
+</li>
+<li id="bib.bib27" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[20]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">F. Yao, M. Doroslovacki, and G. Venkataramani</span><span class="ltx_text ltx_bib_year"> (2018)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Are coherence protocol states vulnerable to information leakage?</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">IEEE HPCA</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 168–179</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p2" title="I Introduction ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§I</span></a>,
+<a href="#S2.SS2.p1" title="II-B Side Channels and Transient Execution Attacks ‣ II Background ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§II-B</span></a>.
+</span>
+</li>
+<li id="bib.bib36" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[21]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">F. Yao, H. Fang, M. Doroslovački, and G. Venkataramani</span><span class="ltx_text ltx_bib_year"> (2019)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">COTSknight: Practical defense against cache timing channel attacks using cache monitoring and partitioning technologies</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">IEEE HOST</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 121–130</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p4" title="I Introduction ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§I</span></a>.
+</span>
+</li>
+<li id="bib.bib37" class="ltx_bibitem ltx_bib_article">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[22]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">F. Yao, H. Fang, M. Doroslovački, and G. Venkataramani</span><span class="ltx_text ltx_bib_year"> (2019)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Leveraging cache management hardware for practical defense against cache timing channel attacks</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_journal">IEEE Micro</span> <span class="ltx_text ltx_bib_volume">39</span> (<span class="ltx_text ltx_bib_number">4</span>), <span class="ltx_text ltx_bib_pages"> pp. 8–16</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p4" title="I Introduction ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§I</span></a>.
+</span>
+</li>
+<li id="bib.bib34" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[23]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">F. Yao, G. Venkataramani, and M. Doroslovački</span><span class="ltx_text ltx_bib_year"> (2017)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Covert timing channels exploiting non-uniform memory access based architectures</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">ACM GLSVLSI</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 155–160</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S2.SS2.p1" title="II-B Side Channels and Transient Execution Attacks ‣ II Background ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§II-B</span></a>.
+</span>
+</li>
+<li id="bib.bib4" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[24]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">T. Yeh and Y. N. Patt</span><span class="ltx_text ltx_bib_year"> (1991)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Two-level adaptive training branch prediction</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">IEEE MICRO</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 51–61</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S2.SS1.p1" title="II-A Branch Prediction Mechanism ‣ II Background ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§II-A</span></a>.
+</span>
+</li>
+<li id="bib.bib24" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[25]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">J. Yu, M. Yan, A. Khyzha, A. Morrison, J. Torrellas, and C. W. Fletcher</span><span class="ltx_text ltx_bib_year"> (2019)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Speculative Taint Tracking (STT): a comprehensive protection for speculatively accessed data</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">IEEE MICRO</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 954–968</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S9.p3" title="IX Related Work ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IX</span></a>.
+</span>
+</li>
+<li id="bib.bib7" class="ltx_bibitem ltx_bib_inproceedings">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[26]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">T. Zhang, K. Koltermann, and D. Evtyushkin</span><span class="ltx_text ltx_bib_year"> (2020)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Exploring branch predictors for constructing transient execution trojans</span>.
+</span>
+<span class="ltx_bibblock">In <span class="ltx_text ltx_bib_inbook">ACM ASPLOS</span>,
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_pages"> pp. 667–682</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S9.p2" title="IX Related Work ‣ BranchSpec: Information Leakage Attacks Exploiting Speculative Branch Instruction Executions" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§IX</span></a>.
+</span>
+</li>
+</ul>
+</section>
+</article>
+</div>
+<footer class="ltx_page_footer">
+<div class="ltx_page_logo">Generated  on Mon Jun 29 16:31:59 2026 by <a href="http://dlmf.nist.gov/LaTeXML/" class="ltx_LaTeXML_logo"><span style="letter-spacing:-0.2em; margin-right:0.1em;">L<span class="ltx_font_smallcaps" style="position:relative; bottom:2.2pt;">a</span>T<span class="ltx_font_smallcaps" style="font-size:120%;position:relative; bottom:-0.2ex;">e</span></span><span style="font-size:90%; position:relative; bottom:-0.2ex;">XML</span><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAOCAYAAAD5YeaVAAAAAXNSR0IArs4c6QAAAAZiS0dEAP8A/wD/oL2nkwAAAAlwSFlzAAALEwAACxMBAJqcGAAAAAd0SU1FB9wKExQZLWTEaOUAAAAddEVYdENvbW1lbnQAQ3JlYXRlZCB3aXRoIFRoZSBHSU1Q72QlbgAAAdpJREFUKM9tkL+L2nAARz9fPZNCKFapUn8kyI0e4iRHSR1Kb8ng0lJw6FYHFwv2LwhOpcWxTjeUunYqOmqd6hEoRDhtDWdA8ApRYsSUCDHNt5ul13vz4w0vWCgUnnEc975arX6ORqN3VqtVZbfbTQC4uEHANM3jSqXymFI6yWazP2KxWAXAL9zCUa1Wy2tXVxheKA9YNoR8Pt+aTqe4FVVVvz05O6MBhqUIBGk8Hn8HAOVy+T+XLJfLS4ZhTiRJgqIoVBRFIoric47jPnmeB1mW/9rr9ZpSSn3Lsmir1fJZlqWlUonKsvwWwD8ymc/nXwVBeLjf7xEKhdBut9Hr9WgmkyGEkJwsy5eHG5vN5g0AKIoCAEgkEkin0wQAfN9/cXPdheu6P33fBwB4ngcAcByHJpPJl+fn54mD3Gg0NrquXxeLRQAAwzAYj8cwTZPwPH9/sVg8PXweDAauqqr2cDjEer1GJBLBZDJBs9mE4zjwfZ85lAGg2+06hmGgXq+j3+/DsixYlgVN03a9Xu8jgCNCyIegIAgx13Vfd7vdu+FweG8YRkjXdWy329+dTgeSJD3ieZ7RNO0VAXAPwDEAO5VKndi2fWrb9jWl9Esul6PZbDY9Go1OZ7PZ9z/lyuD3OozU2wAAAABJRU5ErkJggg==" alt="Mascot Sammy"></a>
+</div></footer>
+</div>
+</body>
+</html>

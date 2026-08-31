@@ -1,0 +1,20 @@
+---
+layout: md3-page
+---
+{% if page.courses %}
+<section class="tile">
+  {% if page.courses_title %}<div class="eyebrow"><i class="fas fa-{{ page.courses_icon | default: page.icon }}"></i> {{ page.courses_title }}</div>{% endif %}
+  <ul class="cv-list">
+    {% for c in page.courses %}
+    <li class="cv-row">
+      <span class="yr">{{ c.term }}</span>
+      <div class="what">
+        <div class="t">{% if c.link %}<a href="{{ c.link }}">{{ c.code }} &middot; {{ c.title }}</a>{% else %}{{ c.code }} &middot; {{ c.title }}{% endif %}</div>
+        {% if c.body %}<div class="w">{{ c.body | markdownify | remove: '<p>' | remove: '</p>' | strip }}</div>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{{ content }}

@@ -2,6 +2,7 @@
 title: "DeepVenom: Persistent DNN Backdoors Exploiting Transient Weight Perturbations in Memories"
 collection: publications
 category: conferences
+selected: true
 istop: istop
 series: SP'24
 authors: Cai, Kunbei and Chowdhuryy, Md Hafizul Islam and Zhang, Zhenkai and Yao, Fan

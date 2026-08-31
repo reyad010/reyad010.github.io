@@ -2,6 +2,7 @@
 title: "BeKnight+: Mitigating Information Leakage in Speculatively-updated Branch Predictor"
 collection: publications
 category: manuscripts
+selected: true
 istop: istop
 series: TCAD'26
 authors: Chowdhuryy, Md Hafizul Islam and Zhang, Zhenkai and Yao, Fan

@@ -2,15 +2,11 @@
 permalink: /
 title: "About me"
 layout: md3-home
-description: "Md Hafizul Islam Chowdhuryy, incoming Assistant Professor of ECE at UNC Charlotte. Research in computer architecture and hardware security."
+description: "Md Hafizul Islam Chowdhuryy, tenure-track Assistant Professor of ECE at UNC Charlotte. Research in computer architecture and hardware security."
 hero:
   icon: microchip
   eyebrow: "Computer Architecture · Hardware Security"
 banners:
-  - icon: graduation-cap
-    text: >-
-      I am joining the ECE department at UNC Charlotte as a tenure-track
-      Assistant Professor, starting Fall 2026.
   - style: announce
     icon: bullhorn
     text: >-
@@ -23,13 +19,15 @@ research_focus:
   - Hardware/software infrastructure for secure and privacy-preserving AI/ML
   - Secure processor architectures & trusted execution
   - Security of emerging memory & storage
-selected_limit: 6
+selected_limit: 7
 ---
 
-I am currently a Postdoctoral Researcher in the
-[Computer Architecture and Systems Research (CASR) Lab](https://casrl.ece.ucf.edu/){:target="_blank"}
-at the University of Central Florida, where I earned my Ph.D. in Computer Engineering, advised by
-[Dr. Fan Yao](http://fan-yao.com/){:target="_blank"}.
+I am a tenure-track Assistant Professor in the
+[Department of Electrical and Computer Engineering](https://engineering.charlotte.edu/academics/department/electrical-computer-engineering/){:target="_blank"}
+at the University of North Carolina at Charlotte. I earned my Ph.D. in Computer Engineering at the
+University of Central Florida, advised by [Dr. Fan Yao](http://fan-yao.com/){:target="_blank"}, and
+was previously a Postdoctoral Researcher in the
+[Computer Architecture and Systems Research (CASR) Lab](https://casrl.ece.ucf.edu/){:target="_blank"}.
 
 My research interests are in computer architecture and hardware security, with a focus on
 microarchitectural and side-channel security, the security of emerging memory and storage systems,

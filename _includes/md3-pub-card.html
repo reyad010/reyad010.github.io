@@ -1,5 +1,9 @@
+{% capture pub_links %}{% if post.paperurl or post.slidesurl %}<div class="pub-links">
+      {% if post.paperurl %}<a href="{{ post.paperurl }}"><i class="fas fa-file-lines"></i>Paper</a>{% endif %}
+      {% if post.slidesurl %}<a href="{{ post.slidesurl }}"><i class="fas fa-display"></i>Slides</a>{% endif %}
+    </div>{% endif %}{% endcapture %}
 <div class="pub-card">
-  <div class="venue-col"><span class="venue-chip{% if post.istop == 'istop' %} top{% endif %}">{{ post.series }}</span></div>
+  <div class="venue-col"><span class="venue-chip{% if post.istop == 'istop' %} top{% endif %}">{{ post.series }}</span>{% if include.links_under_venue %}{{ pub_links }}{% endif %}</div>
   <div class="pub-body">
     <div class="pub-title">{{ post.title }}</div>
     <div class="pub-authors">
@@ -14,9 +18,6 @@
       {%- endfor -%}
     </div>
     <div class="pub-venue">{{ post.venue }}, {{ post.year }}</div>
-    <div class="pub-links">
-      {% if post.paperurl %}<a href="{{ post.paperurl }}"><i class="fas fa-file-lines"></i>Paper</a>{% endif %}
-      {% if post.slidesurl %}<a href="{{ post.slidesurl }}"><i class="fas fa-display"></i>Slides</a>{% endif %}
-    </div>
+    {% unless include.links_under_venue %}{{ pub_links }}{% endunless %}
   </div>
 </div>

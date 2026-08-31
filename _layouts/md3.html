@@ -584,6 +584,8 @@ img{border-style:none;}
 .kv-list{list-style:none;padding:0;margin:0;}
 .kv-list li{padding:11px 0;border-top:1px solid var(--outline-variant);font-size:var(--body-m);color:var(--on-surface-variant);line-height:1.5;}
 .kv-list li:first-child{border-top:none;}
+.m3-page .cv-list > li{padding-left:0;margin:0;}   /* prose diamond marker off */
+.m3-page .cv-list > li::before{content:none;}
 
 /* Teaching empty state */
 .empty-state{text-align:center;padding:30px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;}
@@ -630,7 +632,10 @@ img{border-style:none;}
 .pub-authors .me{background:var(--primary-container);color:var(--on-primary-container);padding:1px 6px;border-radius:5px;font-weight:700;text-decoration:none;text-underline-offset:0;}
 .tile.pubs .pub-card{gap:18px;}
 .tile.pubs .pub-title{font-size:1.14rem;}
-.tile.pubs .venue-col{flex-basis:104px;}
+.tile.pubs .venue-col{flex-basis:120px;flex-direction:column;align-items:stretch;gap:8px;}
+.tile.pubs .venue-col .pub-links{flex-direction:column;gap:8px;width:100%;}
+.tile.pubs .venue-col .venue-chip,
+.tile.pubs .venue-col .pub-links a{justify-content:center;padding:0 10px;min-height:30px;}
 
 /* research focus list */
 .focus-list{list-style:none;padding:0;margin:2px 0 0;display:flex;flex-direction:column;gap:13px;}
@@ -704,6 +709,8 @@ img{border-style:none;}
   .m3-social{justify-content:center;}
   .pub-card,.tile.pubs .pub-card{flex-direction:column;gap:10px;padding:16px 18px;}
   .venue-col,.tile.pubs .venue-col{flex:0 0 auto;}
+  .tile.pubs .venue-col{flex-direction:row;align-items:center;gap:8px;}
+  .tile.pubs .venue-col .pub-links{flex-direction:row;width:auto;}
   .m3-page h1{font-size:var(--headline-m);}
   .m3-content h2,.m3-page h2{font-size:var(--headline-s);}
 }

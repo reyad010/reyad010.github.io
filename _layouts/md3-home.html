@@ -13,8 +13,10 @@ layout: md3
         {% if site.author.bio %}<p class="sub">{{ site.author.bio }}</p>{% endif %}
         <div class="hero-meta">
           {% if site.author.employer %}<span><i class="fas fa-building-columns"></i>{{ site.author.employer }}</span>{% endif %}
+          {% if site.author.office %}<span><i class="fas fa-door-open"></i>{{ site.author.office }}</span>{% endif %}
           {% if site.author.location %}<span><i class="fas fa-location-dot"></i>{{ site.author.location }}</span>{% endif %}
           {% if site.author.email %}<span><i class="fas fa-envelope"></i><a href="mailto:{{ site.author.email }}">{{ site.author.email }}</a></span>{% endif %}
+          {% if site.author.phone %}<span><i class="fas fa-phone"></i><a href="tel:{{ site.author.phone | remove: '-' }}">{{ site.author.phone }}</a></span>{% endif %}
         </div>
       </div>
     </div>
@@ -41,7 +43,7 @@ layout: md3
     {% assign limit = page.selected_limit | default: 6 %}
     {% assign shown = 0 %}
     {% for post in site.publications reversed %}
-      {% if post.istop == 'istop' and shown < limit %}{% include md3-pub-card.html %}{% assign shown = shown | plus: 1 %}{% endif %}
+      {% if post.selected and shown < limit %}{% include md3-pub-card.html links_under_venue=true %}{% assign shown = shown | plus: 1 %}{% endif %}
     {% endfor %}
     <a class="load-more" href="{{ '/publications/' | relative_url }}">All publications <i class="fas fa-arrow-right"></i></a>
   </section>

@@ -1,15 +1,19 @@
 # cat: paper | talk | award | service | other
 # b.hl highlights TOP-tier CSRankings venues only (ISCA, MICRO, HPCA, ASPLOS, S&P, USENIX Sec, CCS, NDSS)
 
-- title: "<i>DireLeak</i> is accepted in <b class=\"hl\">MICRO ’26</b>."
-  date: "July 2026"
-  cat: paper
+#- title: "<i>DireLeak</i> is accepted in <b class=\"hl\">MICRO ’26</b>."
+#  date: "July 2026"
+#  cat: paper
 
 - title: "<i>BeKnight+</i> is accepted in <b>IEEE TCAD</b>."
   date: "June 2026"
   cat: paper
 
 - title: "Serving as a <b>Program Committee member</b> for <b>HPCA ’27</b>."
+  date: "2026"
+  cat: service
+
+- title: "Serving as a <b>Program Committee member</b> for <b>HASP ’26</b>."
   date: "2026"
   cat: service
 

@@ -2,6 +2,7 @@
 title: "LADDER: Architecting Content and Location-aware Writes for Crossbar Resistive Memories"
 collection: publications
 category: conferences
+selected: true
 istop: istop
 series: MICRO '22
 authors: Chowdhuryy, Md Hafizul Islam and Rashed, Muhammad Rashedul Haq and Awad, Amro and Ewetz, Rickard and Yao, Fan

@@ -2,6 +2,7 @@
 title: "MetaLeak: Uncovering Side Channels in Secure Processor Architectures Exploiting Metadata"
 collection: publications
 category: conferences
+selected: true
 istop: istop
 series: ISCA'24
 authors: Chowdhuryy, Md Hafizul Islam and Zheng, Hao and Yao, Fan

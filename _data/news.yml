@@ -1,9 +1,25 @@
 # cat: paper | talk | award | service | other
 # b.hl highlights TOP-tier CSRankings venues only (ISCA, MICRO, HPCA, ASPLOS, S&P, USENIX Sec, CCS, NDSS)
 
-#- title: "<i>DireLeak</i> is accepted in <b class=\"hl\">MICRO ’26</b>."
-#  date: "July 2026"
-#  cat: paper
+- title: "Our paper on cross-socket coherence timing channels is accepted in <b>IEEE Computer Architecture Letters (CAL)</b>."
+  date: "Nov. 2026"
+  cat: paper
+
+- title: "Serving as a <b>Program Committee member</b> for <b>ISCA ’27</b>."
+  date: "2026"
+  cat: service
+
+- title: "<i>MetaLeak</i> is selected as an award candidate at <b>Top Picks in Hardware and Embedded Security</b>."
+  date: "Oct. 2026"
+  cat: award
+
+- title: "<i>DeepIvy</i> is accepted in <b class=\"hl\">CCS ’26</b>."
+  date: "Aug. 2026"
+  cat: paper
+
+- title: "<i>DireLeak</i> is accepted in <b class=\"hl\">MICRO ’26</b>."
+  date: "July 2026"
+  cat: paper
 
 - title: "<i>BeKnight+</i> is accepted in <b>IEEE TCAD</b>."
   date: "June 2026"

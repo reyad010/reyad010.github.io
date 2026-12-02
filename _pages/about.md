@@ -19,7 +19,7 @@ research_focus:
   - Hardware/software infrastructure for secure and privacy-preserving AI/ML
   - Secure processor architectures & trusted execution
   - Security of emerging memory & storage
-selected_limit: 7
+selected_limit: 8
 ---
 
 I am a tenure-track Assistant Professor in the
@@ -33,5 +33,5 @@ My research interests are in computer architecture and hardware security, with a
 microarchitectural and side-channel security, the security of emerging memory and storage systems,
 secure hardware for machine learning, and trusted execution environments. My work has been published
 in top-tier computer architecture and systems security conferences and journals such as ISCA, MICRO,
-HPCA, IEEE S&P, USENIX Security, and IEEE TCAD; my IEEE S&P 2022 work was selected for the Top Picks
-in Hardware and Embedded Security.
+HPCA, IEEE S&P, USENIX Security, ACM CCS, and IEEE TCAD; my IEEE S&P 2022 work was selected for the
+Top Picks in Hardware and Embedded Security, and my ISCA 2024 work was selected as a Top Picks award candidate.
